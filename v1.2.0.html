@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/bloodstain-practice/program/; form-action 'none'; base-uri 'none'">
+<title>Bloedvlekken Oefenen</title>
+<link rel="icon" href="data:,">
+<style>
+/* A forensic photo table: 18% grey card, a black and white scale, yellow evidence markers. Red is only for the blood. */
+:root { color-scheme:light dark;
+  --card:light-dark(#b9bbb8,#2b2d2c); --sheet:light-dark(#fbfbf9,#1b1d1c); --ink:light-dark(#151716,#eceeea); --dim:light-dark(#555a57,#a8aeaa); --rule:light-dark(#d3d6d1,#3c403e); --soft:light-dark(#eceeea,#292c2b);
+  --yellow:#ffd400; --tool:light-dark(#0057d9,#8db8ff); --good:light-dark(#00692b,#6fd796); --bad:light-dark(#9c3500,#ffb27a);
+  --head:"Franklin Gothic Medium","Arial Narrow","Roboto Condensed",Arial,sans-serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; min-height:100dvh; display:flex; flex-direction:column; background:var(--sheet); color:var(--ink); font:16px/1.45 "Segoe UI",system-ui,sans-serif }
+h1, h2, h3, nav button, figcaption { font-family:var(--head) }
+h1, h2, h3, p, dl, dd { margin:0 }
+h1 { font-size:1.4rem; font-weight:500 }
+h2 { font-size:1.2rem; font-weight:500; line-height:1.25 }
+h3 { font-size:1.1rem; font-weight:500; margin:1.2rem 0 .3rem }
+a { color:var(--tool) }
+button, select, input[type=text] { font:inherit; min-height:44px; padding:.3rem .8rem; border:1px solid var(--dim); border-radius:0; background:var(--sheet); color:var(--ink) }
+button, select, summary { cursor:pointer }
+button:hover { background:var(--soft) }
+input:disabled { color:var(--ink); border-style:dashed; opacity:1 }
+.act { background:var(--yellow); color:#151716; border-color:#151716; font-weight:600 }
+.act:hover { background:#ffe45c }
+:focus-visible { outline:3px solid var(--tool); outline-offset:2px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
+.dim { color:var(--dim) }
+.good { color:var(--good) }
+.bad { color:var(--bad) }
+
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.5rem 1rem; background:var(--soft) }
+#update p { flex:1 1 18rem }
+header { display:flex; flex-wrap:wrap; gap:.4rem 1.5rem; align-items:center; padding:.5rem 1rem calc(.5rem + 10px); position:relative }
+header::after { content:""; position:absolute; inset:auto 0 0; height:10px; border-block:1px solid #151716; background:repeating-linear-gradient(90deg,#151716 0 40px,#fff 40px 80px) }
+header .end { margin-left:auto; display:flex; gap:.4rem }
+nav { display:flex }
+nav button { font-size:1.05rem; margin-left:-1px }
+nav button[aria-current=true] { background:var(--ink); color:var(--sheet); border-color:var(--ink) }
+
+main { flex:1; display:grid; min-height:0 }
+#verdict:focus { outline:none }
+#stage { display:grid; min-width:0; min-height:0; background:var(--card); gap:4px }
+figure { position:relative; margin:0; min-width:0; min-height:0; overflow:hidden }
+canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair }
+canvas:focus-visible { outline-offset:-3px }
+figcaption { position:absolute; z-index:1; left:0; top:0; padding:.2rem .7rem; background:var(--yellow); color:#151716; pointer-events:none }
+.zoom { position:absolute; z-index:1; right:.5rem; top:.5rem; display:flex }
+.zoom button { min-width:44px; padding:0 .6rem; margin-left:-1px }
+
+#sheet { display:flex; flex-direction:column; min-width:0; overflow-y:auto }
+.cell { padding:.8rem 1rem; border-bottom:1px solid var(--rule); display:grid; gap:.55rem; justify-items:start }
+.cell > table, .cell > form, .cell > dl, .cell > fieldset { width:100% }
+fieldset { border:0; margin:0; padding:0; display:flex; min-width:0 }
+legend { padding:0 0 .2rem }
+fieldset label { flex:1; position:relative; text-align:center }
+fieldset input { position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0; cursor:pointer }
+fieldset span { display:grid; place-content:center; min-height:44px; padding:0 .3rem; border:1px solid var(--dim); margin-left:-1px }
+fieldset input:checked + span { background:var(--ink); color:var(--sheet) }
+fieldset input:focus-visible + span { outline:3px solid var(--tool); outline-offset:2px; position:relative; z-index:1 }
+#codeForm { display:flex; gap:.5rem; align-items:center }
+#code { flex:1; min-width:0; width:7rem; font-variant-numeric:tabular-nums }
+.size { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem }
+.size dt { color:var(--dim); font-size:.9rem }
+.size dd { font:500 1.25rem var(--head); font-variant-numeric:tabular-nums; color:var(--tool); white-space:nowrap }
+#answer { width:7rem; font-size:1.15rem }
+#task form label { display:block; margin-bottom:.25rem }
+summary { min-height:32px }
+table { border-collapse:collapse; font-variant-numeric:tabular-nums }
+th, td { text-align:right; font-weight:400; padding:.3rem 0 .3rem .6rem; border-bottom:1px solid var(--rule) }
+th:first-child { text-align:left; padding-left:0 }
+thead th { color:var(--dim); font-size:.9rem; vertical-align:bottom }
+.nr { min-height:36px; min-width:36px; padding:0; background:var(--yellow); color:#151716; font-weight:700 }
+.nr[aria-pressed=true] { outline:3px solid var(--tool) }
+.tick { display:inline-grid; place-items:center; min-width:36px; min-height:36px }
+input[type=checkbox] { width:1.2rem; height:1.2rem; accent-color:var(--tool) }
+.check { display:flex; gap:.5rem; align-items:center; min-height:44px }
+/* patterns: a list of choices */
+.choice { display:grid; gap:4px; width:100% }
+.choice label { display:flex; align-items:center; gap:.6rem; min-height:44px; padding:.15rem .6rem; border:1px solid var(--dim); cursor:pointer }
+.choice label:hover { background:var(--soft) }
+.choice label:has(:checked) { background:var(--ink); color:var(--sheet) }
+.choice label:has(:focus-visible) { outline:3px solid var(--tool); outline-offset:2px }
+.choice input { width:1.1rem; height:1.1rem; margin:0; flex:none; accent-color:var(--tool) }
+.choice small { margin-left:auto; font-size:.85rem; white-space:nowrap }
+.choice svg { width:34px; height:34px; flex:none; fill:currentColor; fill-rule:evenodd }
+.choice input:disabled ~ * { opacity:1 }
+#status { padding:.6rem 1rem 0; min-height:1.5em; color:var(--bad) }
+#next { margin:.8rem 1rem 1rem; margin-top:auto }
+
+dialog { border:0; padding:1.4rem; max-width:min(46rem,94vw); max-height:92dvh; color:var(--ink); background:var(--sheet) }
+dialog::backdrop { background:rgba(15,17,16,.7) }
+dialog ul, dialog ol { margin:0; padding-left:1.3rem }
+dialog li { margin:.25rem 0 }
+dialog form { margin-top:1.2rem }
+dialog th, dialog td { text-align:left; padding:.3rem 1.2rem .3rem 0 }
+
+@media (min-width:900px) {
+  body { height:100dvh }
+  main { grid-template-columns:minmax(0,1fr) 23.5rem }
+  #stage.two { grid-template-rows:1fr 1fr }
+}
+@media (min-width:1500px) { #stage.two { grid-template-rows:none; grid-template-columns:1.1fr 1fr } }
+@media (max-width:899px) {
+  figure { height:min(75vw,60vh) }
+  .zoom button { min-height:40px }
+  header { gap:.4rem .5rem; padding-inline:.7rem }
+  h1 { font-size:1.15rem }
+  header .end button { padding-inline:.55rem }
+  nav { order:3; width:100% }
+  nav button { flex:1 }
+}
+</style>
+</head>
+<body>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<header>
+  <h1 data-t="app"></h1>
+  <nav id="modes">
+    <button type="button" data-mode="V" data-t="modeV"></button>
+    <button type="button" data-mode="W" data-t="modeW"></button>
+    <button type="button" data-mode="P" data-t="modeP"></button>
+  </nav>
+  <div class="end">
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<main>
+  <section id="stage">
+    <figure id="wallPane" hidden>
+      <figcaption data-t="wall"></figcaption>
+      <canvas id="wallView" tabindex="0"></canvas>
+      <div class="zoom" data-view="wall"></div>
+    </figure>
+    <figure id="photoPane">
+      <figcaption id="photoName"></figcaption>
+      <canvas id="photoView" tabindex="0"></canvas>
+      <div class="zoom" data-view="photo"></div>
+    </figure>
+  </section>
+  <section id="sheet">
+    <div class="cell setup">
+      <fieldset id="levels"><legend data-t="level"></legend>
+        <label><input type="radio" name="level" value="1"><span data-t="level_1"></span></label>
+        <label><input type="radio" name="level" value="2"><span data-t="level_2"></span></label>
+        <label><input type="radio" name="level" value="3"><span data-t="level_3"></span></label>
+      </fieldset>
+      <form id="codeForm"><label for="code" data-t="code"></label><input type="text" id="code" autocomplete="off" spellcheck="false" maxlength="9"><button data-t="openCode"></button></form>
+    </div>
+    <div id="task"></div>
+    <p id="status" role="status"></p>
+    <button type="button" id="next" class="act" data-t="next"></button>
+  </section>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="methodTitle"></h3><ol id="method"></ol>
+  <h3 data-t="controlsTitle"></h3><ul id="controls"></ul>
+  <h3 data-t="resultsTitle"></h3>
+  <table id="results"></table>
+  <button type="button" id="clear" data-t="clear"></button>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sourcesTitle"></h3><ul id="sources"></ul>
+  <h3><label for="theme" data-t="theme"></label></h3><select id="theme"></select>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'bloodstain-practice',          // name of the repository; also the prefix for everything stored in the browser
+  version: '1.2.0',      // the release gets the same number, with a v in front
+  file: 'Bloodstain-Practice.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Makes invented bloodstains and walls. No screen in here, so test.js can run it.
+// Lengths of a stain are in mm. Directions are in degrees: 0 = to the right, counter-clockwise, y upwards.
+const Stain = (() => {
+  const RAD = Math.PI / 180;
+
+  function random(text) { // the same text always gives the same numbers
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    const next = () => { h = (h + 0x6d2b79f5) | 0; let x = Math.imul(h ^ (h >>> 15), 1 | h); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    next.between = (a, b) => a + (b - a) * next();
+    next.pick = (list) => list[Math.floor(next() * list.length)];
+    return next;
+  }
+
+  function solve(A, b) { // linear equations, by elimination
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let i = 0; i < n; i++) {
+      const p = M.reduce((best, r, k) => (k >= i && Math.abs(r[i]) > Math.abs(M[best][i]) ? k : best), i);
+      [M[i], M[p]] = [M[p], M[i]];
+      for (let r = 0; r < n; r++) if (r !== i) { const f = M[r][i] / M[i][i]; for (let c = i; c <= n; c++) M[r][c] -= f * M[i][c]; }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  }
+
+  // The body of the stain is an ellipse with width / length = sin(angle): that is the answer.
+  // Everything a drop adds to it (tail, scallops, spines, satellites, a rough edge) is drawn around that ellipse.
+  function make({ alpha, width, dir, level, seed }) {
+    const rnd = random(`stain ${seed}`), b = width / 2, a = b / Math.sin(alpha * RAD);
+    const rough = [0.006, 0.013, 0.024][level - 1] * b;
+    const waves = [4, 6, 7, 11, 16].map((n) => ({ n, size: rnd.between(0.5, 1) / Math.sqrt(n / 4), at: rnd.between(0, 2 * Math.PI) }));
+    const raw = (th) => waves.reduce((sum, w) => sum + w.size * Math.sin(w.n * th + w.at), 0);
+    // A rough edge may not hide another ellipse than the one that is the answer. So the part of the roughness that
+    // looks like a longer, wider, moved or turned ellipse is taken out, over the part of the edge without a tail.
+    const modes = (th) => { const c = Math.cos(th), n = Math.sin(th), l = Math.hypot(c / a, n / b), nx = c / a / l, ny = n / b / l; return [nx * c, ny * n, nx, ny, (ny * a * c - nx * b * n) / a]; };
+    const A = Array.from({ length: 5 }, () => Array(5).fill(0)), B = Array(5).fill(0);
+    for (let i = 0; i < 360; i++) {
+      const th = i * RAD;
+      if (Math.cos(th) > 0.78) continue;
+      const m = modes(th), r = raw(th), step = Math.hypot(a * Math.sin(th), b * Math.cos(th)); // every mm of edge counts the same
+      for (let p = 0; p < 5; p++) { B[p] += m[p] * r * step; for (let q = 0; q < 5; q++) A[p][q] += m[p] * m[q] * step; }
+    }
+    const fix = solve(A, B), wobble = (th) => rough * (raw(th) - modes(th).reduce((sum, m, p) => sum + m * fix[p], 0));
+    // A low angle gives a tail at the front; a steep one gives scallops and spines, most of them at the front.
+    const tail = alpha < 48 ? b * rnd.between(0.9, 2.2) * Math.min(1, (52 - alpha) / 22) * [0.7, 1, 1.25][level - 1] : 0;
+    const spikes = alpha >= 35 ? Array.from({ length: Math.round(rnd.between(9, 15)) }, () => { const th = rnd.between(-1, 1) * (alpha > 65 ? Math.PI : 1.2), front = (1 + Math.cos(th)) / 2; return { th, size: b * rnd.between(0.05, 0.2) * (0.12 + 0.88 * front ** 1.5) * Math.min(1, (alpha - 25) / 25), wide: rnd.between(0.05, 0.11) }; }) : [];
+    const outline = [], N = 360;
+    const u0 = 0.8 * a, e0 = 0.6 * b, slope = (4 / 3) * (b / a), tip = 0.13 * b, end = a + tail;
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * 2 * Math.PI, c = Math.cos(th), s = Math.sin(th);
+      if (tail && c > 0.8) continue; // the front is replaced by the tail below
+      const nx = c / a, ny = s / b, nl = Math.hypot(nx, ny); // outward normal
+      const out = wobble(th) + spikes.reduce((sum, k) => { const d = Math.atan2(Math.sin(th - k.th), Math.cos(th - k.th)); return Math.max(sum, k.size * Math.exp(-((d / k.wide) ** 2))); }, 0);
+      outline.push([a * c + (nx / nl) * out, b * s + (ny / nl) * out]);
+    }
+    if (tail) {
+      const half = (u) => (tip + (e0 - tip) * Math.exp((-(u - u0) * slope) / (e0 - tip))) * Math.sqrt(Math.max(0, 1 - ((u - u0) / (end - u0)) ** 8));
+      const M = 40, side = (sign) => Array.from({ length: M + 1 }, (_, i) => { const u = u0 + ((end - u0) * i) / M; return [u, sign * half(u) + 0.35 * wobble(sign * (1 - i / M) * 0.6)]; });
+      // The loop above runs from the upper front, round the back, to the lower front.
+      outline.push(...side(-1), ...side(1).reverse());
+    }
+    const satellites = [], many = [rnd.between(0, 3), rnd.between(3, 8), rnd.between(6, 14)][level - 1] | 0;
+    for (let i = 0; i < many; i++) {
+      const r = b * rnd.between(0.03, 0.11);
+      if (alpha < 48) { const u = end + b * rnd.between(0.25, 2.4); satellites.push({ x: u, y: b * rnd.between(-0.16, 0.16) * (1 + (u - end) / b), rx: r * rnd.between(1.2, 2.6), ry: r }); }
+      else { const th = (rnd() + rnd() - 1) * Math.PI * 0.9, far = 1.22 + rnd() * 0.6; satellites.push({ x: a * Math.cos(th) * far, y: b * Math.sin(th) * far, rx: r, ry: r }); }
+    }
+    const turn = ([x, y]) => [x * Math.cos(dir * RAD) - y * Math.sin(dir * RAD), x * Math.sin(dir * RAD) + y * Math.cos(dir * RAD)];
+    return { alpha, width, length: 2 * a, dir, tail, seed, level, outline: outline.map(turn),
+      satellites: satellites.map((s) => { const [x, y] = turn([s.x, s.y]); return { ...s, x, y }; }) };
+  }
+
+  // The photo around a stain: how many mm it shows, and where the middle of the ellipse is (y upwards from the bottom).
+  function photo(stain, seed) {
+    const rnd = random(`photo ${seed}`), pts = [...stain.outline, ...stain.satellites.flatMap((s) => [[s.x - s.rx, s.y - s.rx], [s.x + s.rx, s.y + s.rx]])];
+    const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = pts.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; });
+    const w = [8, 10, 12, 16, 20, 25, 30, 40, 50, 60, 80, 100, 120, 160].find((n) => x1 - x0 < n * 0.86 && y1 - y0 < n * 0.75 * 0.7), h = w * 0.75;
+    const room = [w * 0.94 - (x1 - x0), h * 0.78 - (y1 - y0)]; // the lowest part is for the scale
+    return { w, h, x: w * 0.03 - x0 + room[0] * rnd.between(0.25, 0.75), y: h * 0.19 - y0 + room[1] * rnd.between(0.25, 0.75), surface: ['tile', rnd.pick(['tile', 'paint']), rnd.pick(['paint', 'wood'])][stain.level - 1], seed };
+  }
+
+  const WALL = { w: 150, h: 100 }; // cm
+  // A wall with stains from one point, in straight lines. At level 2 and 3 also stains that do not belong to it.
+  function wall(level, seed) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const rnd = random(`wall ${seed} ${attempt}`);
+      const origin = { x: rnd.between(50, 100), y: rnd.between(28, 62), z: rnd.between([25, 22, 20][level - 1], [45, 50, 55][level - 1]) };
+      const kinds = [...Array([7, 7, 7][level - 1]).fill('good'), ...Array(level - 1).fill('steep'), ...Array(level - 1).fill('other')];
+      const stains = [];
+      for (const kind of kinds) {
+        for (let n = 0; n < 300; n++) {
+          const x = rnd.between(7, WALL.w - 7), y = rnd.between(7, WALL.h - 7);
+          if (stains.some((s) => Math.hypot(s.x - x, s.y - y) < 14)) continue;
+          const d = Math.hypot(x - origin.x, y - origin.y);
+          let alpha = Math.atan2(origin.z, d) / RAD, dir = Math.atan2(y - origin.y, x - origin.x) / RAD;
+          if (kind === 'good' && (alpha < 14 || alpha > 60)) continue;
+          if (kind === 'steep' && (alpha < 72 || alpha > 84)) continue;
+          if (kind === 'other') { if (d < 25) continue; alpha = rnd.between(18, 50); dir += rnd.pick([-1, 1]) * rnd.between(60, 150); }
+          stains.push({ x, y, kind, alpha, dir: norm(dir), width: rnd.between(2.5, 6) });
+          break;
+        }
+      }
+      // Lines from all sides are needed: two almost parallel lines say little about where they cross.
+      const good = stains.filter((s) => s.kind === 'good'), spread = Math.hypot(good.reduce((s, g) => s + Math.cos(2 * g.dir * RAD), 0), good.reduce((s, g) => s + Math.sin(2 * g.dir * RAD), 0)) / good.length;
+      if (stains.length < kinds.length || spread > 0.6) continue;
+      const order = stains.map((s) => [rnd(), s]).sort((p, q) => p[0] - q[0]).map(([, s]) => s);
+      return { ...WALL, origin, stains: order.map((s, i) => { const stain = make({ ...s, level, seed: `${seed} ${i}` }); return { nr: i + 1, x: s.x, y: s.y, kind: s.kind, stain, photo: photo(stain, `${seed} ${i}`) }; }) };
+    }
+    throw new Error(`no wall for ${seed}`);
+  }
+  const norm = (deg) => ((deg % 360) + 360) % 360;
+  return { RAD, WALL, random, solve, make, photo, wall, norm };
+})();
+globalThis.Stain = Stain;
+</script>
+<script>
+'use strict';
+// Makes invented patterns: contact transfer, swipe, wipe, cast-off and impact with or without a void. No screen in here.
+// Lengths are in cm, y upwards. Directions are in degrees: 0 = to the right, counter-clockwise.
+const Pattern = (() => {
+  const { RAD, random, norm } = Stain;
+  const KINDS = ['contact', 'swipe', 'wipe', 'castoff', 'impact'];
+  const FLOOR = 0.17; // the lowest part of the picture is for the scale
+
+  // ---------- objects: closed loops around the middle; a second loop is a hole ----------
+  const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+  const arc = (x, y, rx, ry, from, to, n = 24) => Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * RAD; return [x + rx * Math.cos(a), y + ry * Math.sin(a)]; });
+  const scaled = (pts, w, h) => pts.map(([x, y]) => [x * w, y * h]);
+  const cup = (w, h) => { // body with a handle on the right; w is the body only
+    const x = w / 2 - w * 0.19, r = h * 0.3, t = Math.min(w, h) * 0.13;
+    return [[[-w / 2 - w * 0.19, -h / 2], [x, -h / 2], ...arc(x, 0, w * 0.38, r, -90, 90), [x, h / 2], [-w / 2 - w * 0.19, h / 2]], [[x, -r + t], ...arc(x, 0, w * 0.38 - t, r - t, -90, 90), [x, r - t]]];
+  };
+  const SHAPES = {
+    bottle: (w, h) => [scaled([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.12], [0.43, 0.2], [0.24, 0.29], [0.2, 0.34], [0.2, 0.5], [-0.2, 0.5], [-0.2, 0.34], [-0.24, 0.29], [-0.43, 0.2], [-0.5, 0.12]], w, h)],
+    round: (w, h) => [arc(0, 0, w / 2, h / 2, 0, 354, 59)],
+    flat: (w, h) => [rect(w, h)],
+    cup: (w, h) => cup(w / 1.38, h),
+    knife: (w, h) => [scaled([[-0.5, -0.5], [0.3, -0.5], [0.32, -0.12], [0.5, -0.1], [0.5, 0.22], [0.34, 0.36], [-0.05, 0.46], [-0.5, 0.5]], w, h)],
+    hammer: (w, h) => [scaled([[-0.13, -0.5], [0.13, -0.5], [0.1, 0.31], [0.3, 0.31], [0.32, 0.28], [0.5, 0.28], [0.5, 0.5], [0.32, 0.5], [0.3, 0.47], [-0.12, 0.47], [-0.5, 0.37], [-0.5, 0.34], [-0.1, 0.31]], w, h)],
+    wrench: (w, h) => [scaled([[-0.2, -0.46], [0, -0.5], [0.2, -0.46], [0.24, 0.24], [0.5, 0.33], [0.46, 0.44], [0.3, 0.5], [0.2, 0.48], [0.2, 0.38], [-0.12, 0.35], [-0.2, 0.46], [-0.34, 0.47], [-0.5, 0.38], [-0.46, 0.28], [-0.24, 0.22]], w, h)],
+  };
+  // Two sizes of every shape, so that the scale is needed. Sizes are ordinary ones, chosen for this tool.
+  const OBJECTS = Object.fromEntries([
+    ['wine', 'bottle', 7.6, 29, 'big'], ['beer', 'bottle', 6, 20, 'big'], ['plate', 'round', 25, 25, 'big'], ['saucer', 'round', 15, 15, 'big'],
+    ['book', 'flat', 17, 24, 'big'], ['paperback', 'flat', 11, 17.5, 'big'], ['jug', 'cup', 19, 21, 'big'], ['mug', 'cup', 11.5, 9.5, 'big'],
+    ['kitchenKnife', 'knife', 4, 29, 'small'], ['paringKnife', 'knife', 2.4, 19, 'small'], ['hammer', 'hammer', 12, 29, 'small'], ['smallHammer', 'hammer', 8, 20, 'small'],
+    ['wrench', 'wrench', 5.8, 26, 'small'], ['smallWrench', 'wrench', 3.8, 17, 'small'], ['tablet', 'flat', 17, 24, 'small'], ['phone', 'flat', 7.5, 15.5, 'small'],
+  ].map(([id, shape, w, h, pool]) => [id, { id, shape, w, h, pool, loops: SHAPES[shape](w, h) }]));
+
+  const place = (pts, { x, y, rot }) => { const c = Math.cos(rot * RAD), s = Math.sin(rot * RAD); return pts.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
+  const inside = (loops, x, y) => loops.reduce((odd, pts) => {
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) if ((pts[i][1] > y) !== (pts[j][1] > y) && x < ((pts[j][0] - pts[i][0]) * (y - pts[i][1])) / (pts[j][1] - pts[i][1]) + pts[i][0]) odd = !odd;
+    return odd;
+  }, false);
+  const shuffled = (rnd, list) => list.map((v) => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+  // Four objects to choose from. From level 2 on, two of them have the same shape in another size.
+  function choices(rnd, level, pool, real) {
+    const all = Object.values(OBJECTS).filter((o) => o.pool === pool), first = real ?? rnd.pick(all), list = [first];
+    if (level > 1) list.push(all.find((o) => o.shape === first.shape && o !== first));
+    for (const o of shuffled(rnd, all)) if (list.length < 4 && !list.some((p) => p.shape === o.shape)) list.push(o);
+    return shuffled(rnd, list).map((o) => o.id);
+  }
+  // Somewhere in the free part of the picture, with the whole object in it.
+  function spot(rnd, object, w, h, rot) {
+    const pts = place(object.loops[0], { x: 0, y: 0, rot }), [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const v = pts.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; });
+    const m = 0.02 * w, side = (lo, hi) => (lo + hi) / 2 + (rnd() - 0.5) * 0.6 * Math.max(0, hi - lo);
+    return { x: side(m - x0, w - m - x1), y: side(h * FLOOR + m - y0, h - m - y1), rot };
+  }
+
+  // The outline of a spatter stain: an ellipse with width / length = sin(angle), and a tail at a low angle.
+  function drop(rnd, { x, y, alpha, dir, width }) {
+    const b = width / 2, a = b / Math.sin(alpha * RAD), tail = alpha < 50 ? b * rnd.between(0.8, 2) * Math.min(1, (54 - alpha) / 20) : 0, pts = [];
+    for (let i = 0; i < 20; i++) {
+      const th = (i / 20) * 2 * Math.PI, c = Math.cos(th), s = Math.sin(th), k = 1 + 0.05 * (rnd() - 0.5);
+      pts.push(i === 0 && tail ? [a + tail, 0] : [a * c * k, b * s * k * (tail && c > 0.75 ? 0.62 : 1)]);
+    }
+    return { x, y, alpha, dir, width, outline: place(pts, { x, y, rot: dir }) };
+  }
+
+  // Impact: straight lines from one point in front of the wall, evenly in all directions.
+  function impact(rnd, level, w, h, near) {
+    const a = rnd.between(0, 2 * Math.PI), r = rnd.between(6, 13), z = rnd.between(24, 32), many = [3800, 3000, 2300][level - 1], stains = [];
+    const source = near ? { x: near.x + r * Math.cos(a), y: near.y + r * Math.sin(a), z } : { x: w * rnd.between(0.4, 0.6), y: h * rnd.between(0.5, 0.68), z };
+    while (stains.length < many) {
+      const x = rnd() * w, y = h * FLOOR + rnd() * h * (1 - FLOOR), d = Math.hypot(x - source.x, y - source.y);
+      if (rnd() > (1 + (d / source.z) ** 2) ** -1.5) continue; // farther away the same drops spread over more wall
+      stains.push(drop(rnd, { x, y, alpha: Math.max(12, Math.atan2(source.z, d) / RAD), dir: norm(Math.atan2(y - source.y, x - source.x) / RAD), width: 0.07 + 0.3 * rnd() ** 3 }));
+    }
+    return { source, stains };
+  }
+
+  // Cast-off: the tip of an object turns in a circle and comes closer to the wall. A drop leaves along the tangent and flies straight.
+  // With the tip at angle th, in a swing square to the wall, the drop hits at 90 - th degrees: first almost round stains, further on longer ones.
+  function swing(rnd, level, dir, shift) {
+    const R = rnd.between(55, 75), z = R * rnd.between(1.08, 1.2), tilt = rnd.between(-8, 8) * RAD, wide = [0.5, 0.9, 1.4][level - 1], stains = [];
+    for (let i = Math.round(rnd.between(30, 42)); i > 0; i--) {
+      const th = rnd.between(12, 74) * RAD, along = (z / Math.cos(tilt)) * Math.tan(th) - R / Math.cos(th); // cm along the wall, in the direction of the swing
+      const turn = Math.atan2(Math.cos(th) * Math.sin(tilt), Math.sin(th)) / RAD; // a swing that is not square to the wall turns the stains, the round ones most
+      stains.push({ along, side: shift + (rnd() + rnd() - 1) * wide, alpha: Math.asin(Math.cos(th) * Math.cos(tilt)) / RAD, dir: norm(dir + turn + (rnd() - 0.5) * 6), width: rnd.between(0.2, 0.6) });
+    }
+    return stains;
+  }
+  function castoff(rnd, level, w, h) {
+    for (;;) {
+      const dir = rnd.between(0, 360), trails = level === 1 ? 1 : 2, gap = rnd.between(5, 11);
+      const raw = Array.from({ length: trails }, (_, i) => swing(rnd, level, dir, (i - (trails - 1) / 2) * gap));
+      const all = raw.flat(), mid = (Math.min(...all.map((s) => s.along)) + Math.max(...all.map((s) => s.along))) / 2, c = Math.cos(dir * RAD), n = Math.sin(dir * RAD), side = all.reduce((q, s) => q + s.side, 0) / all.length;
+      const cx = w * rnd.between(0.45, 0.55), cy = h * rnd.between(0.55, 0.62);
+      const seen = raw.map((t) => t.map((s) => ({ ...s, x: cx + (s.along - mid) * c - (s.side - side) * n, y: cy + (s.along - mid) * n + (s.side - side) * c })).filter((s) => s.x > 1.5 && s.x < w - 1.5 && s.y > h * FLOOR + 1.5 && s.y < h - 1.5));
+      if (seen.some((t) => t.length < 18)) continue;
+      return { dir, trails, stains: seen.flat().map((s) => ({ ...drop(rnd, s), along: s.along })) };
+    }
+  }
+
+  // Streaks run along u (the direction of the motion) at a distance v from the middle: from u0 to u1, with strength a0 to a1.
+  function swipe(rnd, level, unclear) {
+    const long = rnd.between(15, 23), wide = rnd.between(4, 9), streaks = [], feather = [0.6, 0.5, 0.4][level - 1], wave = rnd.between(0, 6);
+    for (let i = 0; i < wide * 34; i++) {
+      const v = (rnd() - 0.5) * wide, edge = 0.35 * Math.sin(v * 1.7 + wave) + 0.25 * (rnd() - 0.5) - long / 2, thick = rnd.between(0.05, 0.22), a = rnd.between(0.25, 0.75);
+      if (unclear) streaks.push({ v, u0: -long / 2 + long * 0.28 * rnd(), u1: long / 2 - long * 0.28 * rnd(), w: thick, a0: a * 0.6, a1: a * 0.6 });
+      else streaks.push({ v, u0: edge, u1: edge + long * (1 - feather * rnd() ** 0.8), w: thick, a0: Math.min(0.95, a * 1.25), a1: a * [0.1, 0.18, 0.28][level - 1] });
+    }
+    return { streaks, long, wide, bend: rnd.between(-0.003, 0.003) * level };
+  }
+  // First there were wet stains; something moved through them and dragged the blood along. Their edge had already dried a little.
+  function wipe(rnd, level) {
+    const wide = rnd.between(5, 8), stains = [], streaks = [], n = 1 + Math.floor(rnd() * 3), reach = [2.6, 2, 1.3][level - 1];
+    for (let i = 0; i < n; i++) {
+      const r = rnd.between(1.6, 2.6) * (n === 1 ? 1.25 : 1), u = (i - (n - 1) / 2) * 6.5 - 2.5 + rnd.between(-0.6, 0.6), v = rnd.pick([-1, 1]) * wide * rnd.between(0.18, 0.42);
+      const waves = [2, 3, 5].map((k) => [k, rnd.between(0.02, 0.07), rnd.between(0, 6.28)]);
+      stains.push({ u, v, r, outline: Array.from({ length: 72 }, (_, k) => { const t = (k / 72) * 2 * Math.PI, q = r * (1 + waves.reduce((s, [m, z, p]) => s + z * Math.sin(m * t + p), 0)); return [u + q * Math.cos(t), v + q * Math.sin(t)]; }) });
+      for (let k = 0; k < r * 60; k++) {
+        const sv = v + (rnd() * 2 - 1) * r * 0.97, half = Math.sqrt(Math.max(0, r * r - (sv - v) ** 2));
+        if (Math.abs(sv) > wide / 2) continue;
+        streaks.push({ v: sv, u0: u + half * rnd.between(-0.2, 0.7), u1: u + half + r * reach * rnd.between(0.15, 1), w: rnd.between(0.04, 0.18), a0: rnd.between(0.35, 0.8), a1: 0.04 });
+      }
+    }
+    return { stains, streaks, wide, bend: 0, long: 6.5 * n + 6 };
+  }
+
+  function build(code, level) {
+    const rnd = random(`pattern ${code}`), pick = rnd() * 6; // a void is the most frequent
+    const [kind, hasObject] = pick < 1 ? ['contact', true] : pick < 2 ? ['swipe', false] : pick < 3 ? ['wipe', false] : pick < 4 ? ['castoff', false] : ['impact', pick < 5.4];
+    const wall = kind === 'castoff' || kind === 'impact', w = wall ? 80 : 48, h = w * 0.75, pool = wall ? 'big' : 'small';
+    const real = hasObject ? rnd.pick(Object.values(OBJECTS).filter((o) => o.pool === pool)) : null;
+    const ex = { kind, w, h, seed: code, surface: ['tile', rnd.pick(['tile', 'paint']), rnd.pick(['paint', 'wood'])][level - 1], options: choices(rnd, level, pool, real), object: real?.id ?? null, dir: null, stains: [] };
+    if (kind === 'contact') Object.assign(ex, { place: spot(rnd, real, w, h, rnd.between(0, 360)), partial: level === 3 });
+    if (kind === 'swipe' || kind === 'wipe') {
+      const unclear = kind === 'swipe' && level > 1 && rnd() < 0.3, turn = rnd.between(0, 360);
+      Object.assign(ex, { smear: { ...(kind === 'swipe' ? swipe(rnd, level, unclear) : wipe(rnd, level)), x: w * rnd.between(0.46, 0.54), y: h * rnd.between(0.56, 0.6), rot: turn }, dir: unclear ? null : turn, unclear });
+    }
+    if (kind === 'castoff') Object.assign(ex, castoff(rnd, level, w, h));
+    if (kind === 'impact') {
+      if (real) ex.place = spot(rnd, real, w, h, level === 1 ? 0 : rnd.between(0, 360));
+      Object.assign(ex, impact(rnd, level, w, h, ex.place));
+      if (real) {
+        const loops = real.loops.map((l) => place(l, ex.place));
+        // Flat against the wall gives a sharp edge, which cuts through stains. At level 3 the object stood a little away from it.
+        ex.sharp = level < 3;
+        ex.stains = ex.stains.filter((s) => !inside(loops, s.x + (level === 3 ? rnd.between(-0.3, 0.3) : 0), s.y + (level === 3 ? rnd.between(-0.3, 0.3) : 0)));
+      }
+    }
+    return ex;
+  }
+  return { KINDS, OBJECTS, FLOOR, place, inside, build };
+})();
+globalThis.Pattern = Pattern;
+</script>
+<script>
+'use strict';
+// Turns a code such as V2-4821 into an exercise, and scores the answers. No screen in here.
+// V = one stain, W = a wall, P = a pattern; then the level (1 to 3) and a number of four digits.
+const Exercise = (() => {
+  const { RAD, norm } = Stain;
+  // Our own choices, not limits from a standard.
+  const SIZE = 0.05;     // width and length count when they are at most 5% off
+  const TURN = 5;        // degrees for the direction, up to an angle of 60 degrees; see turn()
+  const SUM = 0.6;       // degrees between the typed angle and the angle that follows from the own measurement
+  const NEAR = 6;        // cm between the marked and the real convergence point
+  const FAR = 0.15;      // the distance to the wall counts when it is at most 15% off
+  const AIM = 20;        // degrees for the direction in a pattern
+  const NEEDED = 4;      // measured stains needed for a wall
+
+  function parse(text) {
+    const m = /^\s*([VWP])\s*([1-3])\s*-?\s*(\d{4})\s*$/i.exec(text);
+    return m && { mode: m[1].toUpperCase(), level: Number(m[2]), code: `${m[1].toUpperCase()}${m[2]}-${m[3]}` };
+  }
+  const newCode = (mode, level) => `${mode}${level}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+  function build(code) {
+    const { mode, level } = parse(code);
+    if (mode === 'W') return { code, mode, level, wall: Stain.wall(level, code) };
+    if (mode === 'P') return { code, mode, level, pattern: { level, ...Pattern.build(code, level) } };
+    const rnd = Stain.random(`exercise ${code}`);
+    const alpha = rnd.between([15, 11, 10][level - 1], [58, 70, 80][level - 1]);
+    const stain = Stain.make({ alpha, width: rnd.between([4, 2.5, 1.5][level - 1], 8), dir: rnd.between(0, 360), level, seed: code });
+    return { code, mode, level, stain, photo: Stain.photo(stain, code) };
+  }
+
+  const angle = (width, length) => Math.asin(Math.min(1, width / length)) / RAD;
+  const turned = (a, b) => Math.abs(norm(a - b + 180) - 180);
+  // The lowest and highest angle that count: the same 5% on width / length is a small error at 20 degrees and a large one at 75.
+  const range = (alpha) => [Math.max(0, 1 - SIZE), 1 + SIZE].map((k) => Math.asin(Math.min(1, Math.sin(alpha * RAD) * k)) / RAD);
+
+  // The rounder a stain, the less its long axis can be seen: by 1 / cos2. At 70 degrees 11 degrees count, and never more than 30.
+  const turn = (alpha) => Math.min(30, TURN * Math.max(1, 0.25 / Math.cos(alpha * RAD) ** 2));
+
+  // mine: { width, length, dir } of the ellipse that was placed; typed: the angle that was filled in.
+  function scoreStain(stain, mine, typed) {
+    const own = angle(mine.width, mine.length), [low, high] = range(stain.alpha);
+    const width = mine.width / stain.width - 1, length = mine.length / stain.length - 1, off = turned(mine.dir, stain.dir);
+    const summed = Math.abs(typed - own) <= SUM;
+    const slip = summed ? null : Math.abs(typed - own * RAD) < 0.02 ? 'radians' : Math.abs(typed - (90 - own)) <= SUM ? 'cosine' : Math.abs(typed - Math.atan(mine.width / mine.length) / RAD) <= SUM ? 'tangent' : 'other';
+    return { own, width, length, off, error: typed - stain.alpha, low, high, slip, summed,
+      sizeRight: Math.abs(width) <= SIZE && Math.abs(length) <= SIZE, turn: turn(stain.alpha), dirRight: off <= turn(stain.alpha), reversed: off >= 175 - turn(stain.alpha),
+      angleRight: typed >= low - 1e-9 && typed <= high + 1e-9 };
+  }
+
+  // The point with the smallest squared distance to all lines, or null when the lines are (almost) parallel.
+  function cross(lines) {
+    let [a, b, c, d, e] = [0, 0, 0, 0, 0];
+    for (const l of lines) { const nx = -Math.sin(l.dir * RAD), ny = Math.cos(l.dir * RAD), k = nx * l.x + ny * l.y; a += nx * nx; b += nx * ny; c += ny * ny; d += nx * k; e += ny * k; }
+    const det = a * c - b * b;
+    return det < 1e-3 * lines.length ** 2 ? null : { x: (c * d - b * e) / det, y: (a * e - b * d) / det };
+  }
+  // Per stain the distance to the marked point (cm) and the distance to the wall that follows from it: d x tan(angle).
+  const heights = (used, point) => used.map((m) => { const d = Math.hypot(m.x - point.x, m.y - point.y), alpha = angle(m.width, m.length); return { nr: m.nr, d, alpha, z: d * Math.tan(alpha * RAD) }; });
+  const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+
+  // used: the measured stains that take part, each { nr, x, y, width, length, dir }.
+  function scoreWall(wall, used, point, typed) {
+    const rows = heights(used, point), own = mean(rows.map((r) => r.z)), o = wall.origin;
+    const kinds = (kind) => used.filter((m) => wall.stains[m.nr - 1].kind === kind).map((m) => m.nr);
+    const reversed = used.filter((m) => turned(m.dir, wall.stains[m.nr - 1].stain.dir) > 90).map((m) => m.nr);
+    const off = Math.hypot(point.x - o.x, point.y - o.y), error = typed - o.z;
+    return { rows, own, off, error, steep: kinds('steep'), other: kinds('other'), reversed, best: cross(used),
+      pointRight: off <= NEAR, summed: Math.abs(typed / own - 1) <= 0.03, wallRight: Math.abs(error) <= FAR * o.z };
+  }
+  // mine: { kind, dir, object }; dir is null for "no direction to give", object is null for "no object".
+  function scorePattern(real, mine) {
+    const both = real.dir !== null && mine.dir !== null, off = both ? turned(real.dir, mine.dir) : null;
+    const kindRight = mine.kind === real.kind, dirRight = both ? off <= AIM : real.dir === mine.dir, objectRight = mine.object === real.object;
+    return { off, reversed: both && off >= 180 - AIM, kindRight, dirRight, objectRight, right: kindRight && dirRight && objectRight };
+  }
+  return { AIM, scorePattern, SIZE, NEAR, FAR, NEEDED, parse, newCode, build, angle, range, turned, scoreStain, cross, heights, scoreWall };
+})();
+globalThis.Exercise = Exercise;
+</script>
+<script>
+'use strict';
+// Both languages need the same keys; test.js checks that.
+{
+const curve = 'https://doi.org/10.1038/srep11461';
+const terms = 'https://www.aafs.org/sites/default/files/media/documents/033_TR_e1_2017.pdf', ellipse = 'https://www.crime-scene-investigator.net/accuracy-of-digital-ellipse-marking-for-bloodstain-pattern-analysis.html';
+const origin = 'https://doi.org/10.1016/j.forsciint.2022.111211', alpha = 'https://doi.org/10.1016/j.forsciint.2012.09.009', convergence = 'https://doi.org/10.1016/j.forsciint.2013.04.019', fabric = 'https://doi.org/10.1016/j.forsciint.2024.112096';
+const swipes = 'https://ojp.gov/ncjrs/virtual-library/abstracts/directionality-swipe-patterns', reliability = 'https://doi.org/10.1111/1556-4029.13298', bat = 'https://doi.org/10.1111/1556-4029.13855', swingPath = 'https://doi.org/10.1016/j.forsciint.2020.110628';
+const book = 'https://workforce.libretexts.org/Courses/Hartnell_College/The_Introduction_to_the_Forensic_Sciences/10%3A_Bloodstain_Pattern_Analysis/10.02%3A_Bloodstain_patterns';
+globalThis.TEXT = {
+  nl: {
+    app: 'Bloedvlekken Oefenen', modeV: 'Eén vlek', modeW: 'Hele muur', level: 'Niveau', level_1: 'Duidelijk', level_2: 'Gemiddeld', level_3: 'Moeilijk', code: 'Code', openCode: 'Openen', next: 'Volgende oefening', badCode: 'Een code ziet eruit als V2-4821, W1-0002 of P3-0150.',
+    photo: 'Foto van de vlek', wall: 'Muur, 150 × 100 cm', stain: 'Vlek', stainNr: 'Vlek {n}', zoomIn: 'Inzoomen', zoomOut: 'Uitzoomen', zoomAll: 'Alles tonen', whole: 'Heel', check: 'Controleren',
+    step1V: '1. Leg de ellips om de vlek', ellipseHow: 'Versleep de punten tot de ellips op de rand van de vlek ligt. Maak de ellips rond af waar de staart begint. De pijl wijst naar waar de druppel heen ging.',
+    width: 'Breedte', length: 'Lengte', dir: 'Richting', angle: 'Inslaghoek', angleShort: 'Inslaghoek', flip: 'Pijl omdraaien',
+    step2V: '2. Bereken de inslaghoek', formula: 'Formule', formulaV: 'sin(α) = breedte / lengte, dus α = arcsin(breedte / lengte). Zet je rekenmachine op graden.',
+    needEllipse: 'Leg eerst de ellips om de vlek.', needAngle: 'Vul een hoek in tussen 0 en 90 graden.',
+    rightV: 'Goed: hoek en richting kloppen', halfV: 'De hoek klopt, de richting niet', wrongV: 'De hoek klopt nog niet', you: 'Jij', real: 'Echt', off: 'Verschil',
+    slip_radians: 'Je rekenmachine staat op radialen. Uit jouw meting volgt {a}.', slip_cosine: 'Je hebt de cosinus gebruikt, of de hoek met de loodlijn genomen. Uit jouw meting volgt {a}.', slip_tangent: 'Je hebt de tangens gebruikt in plaats van de sinus. Uit jouw meting volgt {a}.', slip_other: 'Dit volgt niet uit jouw meting. Met jouw breedte en lengte is de hoek {a}.',
+    reversed: 'De pijl staat andersom. De staart, uitlopers en losse spatjes zitten vooral aan de kant waar de druppel heen ging.', dirOff: 'De richting ligt meer dan {n}° naast de lengteas van de vlek.',
+    tooLongTail: 'De ellips is te lang. De staart telt niet mee: maak de ronding van de achterkant aan de voorkant net zo af.', tooLong: 'De ellips is te lang. Uitlopers langs de rand tellen niet mee.', tooShort: 'De ellips is te kort. Aan de kant van de staart loopt de ellips door tot in het begin van de staart.', tooWide: 'De ellips is te breed.', tooNarrow: 'De ellips is te smal.',
+    lucky: 'De hoek klopt, maar breedte of lengte wijkt meer dan 5% af. De fouten heffen elkaar hier op.', range: 'Goed is hier van {a} tot {b}: de hoeken die je krijgt als breedte / lengte hoogstens 5% afwijkt.', showTrue: 'Toon de echte ellips in groen',
+    step1W: '1. Meet de vlekken', wallHow: 'Klik op een nummer op de muur en leg in de foto de ellips om die vlek. Meet er minstens {n}. Vanuit elke gemeten vlek loopt een lijn terug.',
+    step2W: '2. Zet het convergentiepunt', pointHow: 'Klik op de muur waar de lijnen elkaar kruisen. Past een vlek er niet bij, haal dan het vinkje weg.', distance: 'Tot het punt (cm)', toWall: 'Tot de muur (cm)', use: 'Telt mee', openStain: 'Open vlek {n}', useStain: 'Vlek {n} telt mee', noneYet: 'Nog geen vlek gemeten.',
+    step3W: '3. Hoe ver van de muur was de bron?', toWallLong: 'Afstand van de bron tot de muur', formulaW: 'Per vlek: afstand tot de muur = afstand tot het convergentiepunt × tan(inslaghoek). Neem het gemiddelde van de vlekken die meetellen.',
+    needStains: 'Meet eerst minstens {n} vlekken die meetellen.', needPoint: 'Zet eerst het convergentiepunt op de muur.', needWall: 'Vul een afstand in centimeters in.',
+    rightW: 'Goed: punt en afstand kloppen', halfW: 'Eén van de twee klopt', wrongW: 'Punt en afstand kloppen nog niet', pointOff: 'Je convergentiepunt ligt {d} naast het echte punt. Goed is tot {n} cm.', wallOff: 'Jouw afstand tot de muur is {a}, echt is het {b}. Goed is tot {n}% verschil.', ownWall: 'Uit jouw eigen metingen en punt volgt gemiddeld {a}. Reken de tangens en het gemiddelde na.',
+    reversedW: 'De pijl staat andersom bij vlek {list}.', otherUsed: 'Vlek {list} hoort niet bij deze bron. De lijn loopt ruim langs het punt waar de andere lijnen samenkomen.', steepUsed: 'Vlek {list} is bijna rond. De richting en de hoek zijn daar slecht te meten; kies liever langwerpige vlekken.',
+    otherFree: 'Niet van deze bron en terecht niet gebruikt: vlek {list}.', steepFree: 'Bijna rond en terecht niet gebruikt: vlek {list}.', seeWall: 'Op de muur staat het echte punt in groen. Klik op een vlek om jouw ellips met de echte te vergelijken.',
+    modeP: 'Patronen', photoP: 'Foto van het patroon', step1P: '1. Welk patroon is dit?', step2P: '2. Welke kant ging de beweging op?', step3P: '3. Welk voorwerp past bij de afdruk of de leegte?',
+    k_contact: 'Contactafdruk', k_swipe: 'Veeg door een bebloed voorwerp (swipe)', k_wipe: 'Veeg door bestaand bloed (wipe)', k_castoff: 'Afgeworpen spatten (cast-off)', k_impact: 'Slagpatroon (impact)', k_void: 'Slagpatroon met leegte (void)',
+    aimSet: 'Pijl zetten', aimNone: 'Geen richting te bepalen', aimHow: 'Sleep de punt van de pijl in de bewegingsrichting.', objectNone: 'Geen afdruk en geen leegte', objectHow: 'Kies een voorwerp en leg de omtrek op de foto. De maat klopt met de schaal. Slepen verplaatst, het losse punt draait.',
+    needKind: 'Kies eerst een patroon.', needAim: 'Zet een pijl of kies dat er geen richting te bepalen is.', needObject: 'Kies een voorwerp, of dat er geen afdruk en geen leegte is.',
+    rightP: 'Goed: alles klopt', halfP: '{n} van de 3 antwoorden goed', wrongP: 'Nog geen van de antwoorden klopt', kindRight: 'Patroon: {a}.', kindWrong: 'Patroon: jij koos "{a}", het is "{b}".',
+    dirRight: 'Richting: je zit er {a} naast. Goed is tot {n}°.', dirWrong: 'Richting: je zit er {a} naast. Goed is tot {n}°. De groene pijl is de echte richting.', dirReversed: 'Richting: de pijl staat andersom.', dirNoneRight: 'Richting: er is er hier inderdaad geen te bepalen.', dirMissed: 'Richting: die is hier wel te bepalen. Zie de groene pijl.', dirInvented: 'Richting: die is hier niet te bepalen.',
+    objectRight: 'Voorwerp: {a}.', objectWrong: 'Voorwerp: jij koos "{a}", het is "{b}". De echte omtrek staat in groen.', objectNo: 'Voorwerp: er is hier geen afdruk en geen leegte.', showTrueP: 'Toon het echte antwoord in groen',
+    why_contact: 'Een bebloed voorwerp raakte het vlak zonder te schuiven. Daardoor bleef de vorm over.', why_swipe: 'Een bebloed voorwerp schoof over een schoon vlak. Waar het contact begon is de rand vrij abrupt; waar het voorwerp losliet wordt de veeg dunner, met losse strepen.', why_unclear: 'Beide uiteinden van deze veeg zien er hetzelfde uit. Dan moet je geen richting bepalen (Gardner, 2002).', why_wipe: 'Er lag al bloed, en iets bewoog erdoorheen. De omtrek van de oude vlek is nog te zien, en het bloed is meegesleept naar de kant waar het voorwerp heen ging.', why_castoff: 'De druppels lieten los van een zwaaiend voorwerp en liggen op een lijn. De staarten wijzen in de richting van de zwaai. De vlekken worden in deze oefening ook steeds langwerpiger in die richting.', why_impact: 'Er sloeg iets in vloeibaar bloed. De spatten vliegen alle kanten op: aan de rand wijzen de lange vlekken van het midden af. Eén bewegingsrichting is er niet. Er zijn geen lege plekken met een herkenbare vorm.', why_void: 'Er sloeg iets in vloeibaar bloed, en een voorwerp hield een deel van de spatten tegen. De lege plek heeft de vorm van dat voorwerp. Het voorwerp is daarna weggehaald.',
+    size: '{w} × {h} cm', o_wine: 'Wijnfles', o_beer: 'Bierfles', o_plate: 'Bord', o_saucer: 'Schoteltje', o_book: 'Boek', o_paperback: 'Pocketboek', o_jug: 'Kan', o_mug: 'Mok', o_kitchenKnife: 'Koksmes', o_paringKnife: 'Schilmesje', o_hammer: 'Hamer', o_smallHammer: 'Kleine hamer', o_wrench: 'Steeksleutel', o_smallWrench: 'Kleine steeksleutel', o_tablet: 'Tablet', o_phone: 'Telefoon',
+    methodTitle: 'Zo meet je een vlek', method: ['Zoek de kant met de staart, uitlopers of losse spatjes. Daar ging de druppel heen.', 'Leg de ellips op de rand van de achterkant en de zijkanten. Die zijn het minst vervormd.', 'Maak de voorkant in gedachten even rond als de achterkant, dwars door het begin van de staart.', 'Deel de breedte door de lengte en neem de arcsinus.', 'Gebruik voor een hele muur langwerpige vlekken uit verschillende richtingen. Vlekken die bijna rond zijn, geven een onzekere hoek en richting.'],
+    controlsTitle: 'Bediening', controls: ['Slepen naast de ellips verschuift de foto. Het muiswiel of twee vingers zoomen.', 'Toetsen in de foto: pijltjes verplaatsen de ellips, Shift met links en rechts verandert de lengte, Shift met omhoog en omlaag de breedte. R en Shift+R draaien, F draait de pijl om, + en − zoomen.', 'Toetsen bij Patronen: de pijltjes verplaatsen de omtrek van het voorwerp, R en Shift+R draaien die, D en Shift+D draaien de richtingspijl.', 'Toetsen op de muur: de pijltjes verplaatsen het convergentiepunt, met Shift sneller.', 'Dezelfde code geeft dezelfde oefening, ook op een andere computer. Zo kun je een oefening delen.'],
+    resultsTitle: 'Jouw resultaten', noResults: 'Nog geen oefeningen gemaakt.', ofTotal: '{n} van {total} goed', r_off: 'Gemiddelde fout in de hoek', r_bias: 'Gemiddeld te hoog (+) of te laag (−)', r_low: 'Fout bij hoeken onder 45°', r_high: 'Fout bij hoeken vanaf 45°', r_point: 'Gemiddelde fout convergentiepunt', r_wall: 'Gemiddelde fout afstand tot de muur', clear: 'Resultaten wissen',
+    limits: ['Alle vlekken zijn door dit programma getekend. Er zit geen foto van echt bloed in.', 'Dit is oefenmateriaal. Gebruik het niet voor zaken.', 'De ellips van elke vlek klopt precies met sin(α) = breedte / lengte. Bij echt bloed wijkt de vorm af door de ondergrond, de druppelgrootte en de snelheid; op stof kan de hoek duidelijk te laag uitkomen.', 'Bij Hele muur vliegen de druppels in een rechte lijn. Echte druppels volgen een kromme baan door zwaartekracht en luchtweerstand. Met rechte lijnen komt de geschatte hoogte van de bron dan te hoog uit.', 'De grenzen zijn een eigen keuze en komen niet uit een norm: 5% voor breedte / lengte, 5° voor de richting (ruimer bij bijna ronde vlekken), 6 cm voor het convergentiepunt en 15% voor de afstand tot de muur.', 'Patronen bevat vijf eenvoudige gevallen. Druppelsporen, slagaderlijk bloed, uitgeademd bloed en mengvormen zitten er niet in.', 'Echte vegen zijn lastiger dan deze: in een test met 12 analisten was 32% van de indelingen in swipe of wipe fout, en bij vegen met stof werd de richting bijna altijd verkeerd gelezen (Yuen e.a.).', 'Cast-off is hier één of twee zwaaien in een cirkel, met druppels in een rechte lijn naar de muur. Een leegte laat zien dat er iets stond, niet wanneer het is weggehaald of door wie. Een vorm die past, bewijst niet dat het dat voorwerp was.', 'Bij Patronen is een richting goed tot 20° verschil. Ook dat is een eigen keuze, net als de voorwerpen en hun maten.', 'De vlekken op de muur zijn vier keer vergroot getekend. De maat in de foto klopt.'],
+    sourcesTitle: 'Bronnen', sources: [['AAFS Standards Board, Technical Report 033 (2017): termen en definities', terms], ['Liscio & Moore, JBPA 35(3): nauwkeurigheid van ellipsen op het scherm, met grotere fouten boven 70°', ellipse], ['Connolly e.a. (2012): fouten tot ongeveer 12° in de inslaghoek binnen één patroon', alpha], ['Camana (2013): het convergentiegebied en de onzekerheid ervan', convergence], ['Joris e.a. (2022): fouten in het gebied van oorsprong, gemiddeld 17 cm bij de beste methode', origin], ['Laan e.a. (2015, met het NFI): rechte lijnen schatten de bron te hoog', curve], ['Drazdik e.a. (2024): te lage hoeken op een deel van de stoffen', fabric], ['Gardner (2002), alleen de samenvatting gelezen: de richting van een veeg', swipes], ['Yuen e.a. (2017), samenvatting: hoe vaak swipe, wipe en richting verkeerd worden gelezen', reliability], ['Williams e.a. (2018): cast-off van een zwaaiend voorwerp', bat], ['McCleary e.a. (2021), samenvatting: cast-off als rechte sporen van elliptische vlekken', swingPath], ['LibreTexts, Bloodstain patterns: afdrukken, vegen en leegtes', book]],
+    networkSealed: 'Alles gebeurt op je eigen apparaat; je resultaten blijven daar.',
+  },
+  en: {
+    app: 'Bloodstain Practice', modeV: 'One stain', modeW: 'Whole wall', level: 'Level', level_1: 'Clear', level_2: 'Medium', level_3: 'Hard', code: 'Code', openCode: 'Open', next: 'Next exercise', badCode: 'A code looks like V2-4821, W1-0002 or P3-0150.',
+    photo: 'Photo of the stain', wall: 'Wall, 150 × 100 cm', stain: 'Stain', stainNr: 'Stain {n}', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomAll: 'Show everything', whole: 'All', check: 'Check',
+    step1V: '1. Fit the ellipse to the stain', ellipseHow: 'Drag the points until the ellipse lies on the edge of the stain. Round the ellipse off where the tail begins. The arrow points to where the drop was going.',
+    width: 'Width', length: 'Length', dir: 'Direction', angle: 'Angle of impact', angleShort: 'Angle', flip: 'Reverse the arrow',
+    step2V: '2. Calculate the angle of impact', formula: 'Formula', formulaV: 'sin(α) = width / length, so α = arcsin(width / length). Set your calculator to degrees.',
+    needEllipse: 'Fit the ellipse to the stain first.', needAngle: 'Enter an angle between 0 and 90 degrees.',
+    rightV: 'Correct: angle and direction are right', halfV: 'The angle is right, the direction is not', wrongV: 'The angle is not right yet', you: 'You', real: 'Real', off: 'Difference',
+    slip_radians: 'Your calculator is set to radians. Your measurement gives {a}.', slip_cosine: 'You used the cosine, or took the angle with the perpendicular. Your measurement gives {a}.', slip_tangent: 'You used the tangent instead of the sine. Your measurement gives {a}.', slip_other: 'This does not follow from your measurement. With your width and length the angle is {a}.',
+    reversed: 'The arrow is the wrong way round. The tail, spines and loose specks are mostly on the side the drop was going to.', dirOff: 'The direction is more than {n}° away from the long axis of the stain.',
+    tooLongTail: 'The ellipse is too long. The tail does not count: finish the front with the same curve as the back.', tooLong: 'The ellipse is too long. Spines along the edge do not count.', tooShort: 'The ellipse is too short. On the side of the tail, the ellipse runs on into the start of the tail.', tooWide: 'The ellipse is too wide.', tooNarrow: 'The ellipse is too narrow.',
+    lucky: 'The angle is right, but the width or length is more than 5% off. The errors cancel out here.', range: 'Correct here is from {a} to {b}: the angles you get when width / length is at most 5% off.', showTrue: 'Show the real ellipse in green',
+    step1W: '1. Measure the stains', wallHow: 'Click a number on the wall and fit the ellipse to that stain in the photo. Measure at least {n}. A line runs back from every measured stain.',
+    step2W: '2. Place the point of convergence', pointHow: 'Click on the wall where the lines cross. If a stain does not fit, clear its tick box.', distance: 'To the point (cm)', toWall: 'To the wall (cm)', use: 'Counts', openStain: 'Open stain {n}', useStain: 'Stain {n} counts', noneYet: 'No stain measured yet.',
+    step3W: '3. How far from the wall was the source?', toWallLong: 'Distance from the source to the wall', formulaW: 'Per stain: distance to the wall = distance to the point of convergence × tan(angle of impact). Take the mean of the stains that count.',
+    needStains: 'First measure at least {n} stains that count.', needPoint: 'First place the point of convergence on the wall.', needWall: 'Enter a distance in centimetres.',
+    rightW: 'Correct: point and distance are right', halfW: 'One of the two is right', wrongW: 'Point and distance are not right yet', pointOff: 'Your point of convergence is {d} from the real point. Up to {n} cm is correct.', wallOff: 'Your distance to the wall is {a}, the real one is {b}. Up to {n}% difference is correct.', ownWall: 'Your own measurements and point give a mean of {a}. Check the tangent and the mean.',
+    reversedW: 'The arrow is the wrong way round for stain {list}.', otherUsed: 'Stain {list} does not belong to this source. Its line passes well away from the point where the other lines meet.', steepUsed: 'Stain {list} is almost round. Its direction and angle are hard to measure; choose elongated stains instead.',
+    otherFree: 'Not from this source, and rightly not used: stain {list}.', steepFree: 'Almost round, and rightly not used: stain {list}.', seeWall: 'The wall shows the real point in green. Click a stain to compare your ellipse with the real one.',
+    modeP: 'Patterns', photoP: 'Photo of the pattern', step1P: '1. Which pattern is this?', step2P: '2. Which way did the movement go?', step3P: '3. Which object fits the print or the void?',
+    k_contact: 'Contact transfer', k_swipe: 'Swipe: bloody object over a clean surface', k_wipe: 'Wipe: object through existing blood', k_castoff: 'Cast-off', k_impact: 'Impact pattern', k_void: 'Impact pattern with a void',
+    aimSet: 'Place an arrow', aimNone: 'No direction can be determined', aimHow: 'Drag the tip of the arrow in the direction of the movement.', objectNone: 'No print and no void', objectHow: 'Choose an object and lay its outline on the photo. Its size matches the scale. Dragging moves it, the loose point turns it.',
+    needKind: 'Choose a pattern first.', needAim: 'Place an arrow, or choose that no direction can be determined.', needObject: 'Choose an object, or that there is no print and no void.',
+    rightP: 'Correct: everything is right', halfP: '{n} of 3 answers right', wrongP: 'None of the answers is right yet', kindRight: 'Pattern: {a}.', kindWrong: 'Pattern: you chose "{a}", it is "{b}".',
+    dirRight: 'Direction: you are {a} off. Up to {n}° is correct.', dirWrong: 'Direction: you are {a} off. Up to {n}° is correct. The green arrow is the real direction.', dirReversed: 'Direction: the arrow is the wrong way round.', dirNoneRight: 'Direction: indeed, none can be determined here.', dirMissed: 'Direction: it can be determined here. See the green arrow.', dirInvented: 'Direction: it cannot be determined here.',
+    objectRight: 'Object: {a}.', objectWrong: 'Object: you chose "{a}", it is "{b}". The real outline is shown in green.', objectNo: 'Object: there is no print and no void here.', showTrueP: 'Show the real answer in green',
+    why_contact: 'A bloody object touched the surface without sliding, so its shape was left behind.', why_swipe: 'A bloody object slid over a clean surface. Where the contact began the edge is fairly abrupt; where the object left, the stain gets thinner, with separate streaks.', why_unclear: 'Both ends of this swipe look the same. In that case no direction should be determined (Gardner, 2002).', why_wipe: 'There was blood already, and something moved through it. The outline of the old stain can still be seen, and blood was dragged to the side the object was going to.', why_castoff: 'The drops came off a swinging object and lie on a line. Their tails point in the direction of the swing. In this exercise the stains also get longer and longer in that direction.', why_impact: 'Something struck liquid blood. The spatter flies in all directions: near the edges the long stains point away from the middle. There is no single direction of movement. There are no empty areas with a recognisable shape.', why_void: 'Something struck liquid blood, and an object caught part of the spatter. The empty area has the shape of that object. The object was then taken away.',
+    size: '{w} × {h} cm', o_wine: 'Wine bottle', o_beer: 'Beer bottle', o_plate: 'Plate', o_saucer: 'Saucer', o_book: 'Book', o_paperback: 'Paperback', o_jug: 'Jug', o_mug: 'Mug', o_kitchenKnife: 'Chef\'s knife', o_paringKnife: 'Paring knife', o_hammer: 'Hammer', o_smallHammer: 'Small hammer', o_wrench: 'Spanner', o_smallWrench: 'Small spanner', o_tablet: 'Tablet', o_phone: 'Phone',
+    methodTitle: 'How to measure a stain', method: ['Find the side with the tail, spines or loose specks. That is where the drop was going.', 'Fit the ellipse to the edge at the back and the sides. Those are the least distorted.', 'Imagine the front with the same curve as the back, straight through the start of the tail.', 'Divide the width by the length and take the arcsine.', 'For a whole wall, use elongated stains from different directions. Stains that are almost round give an uncertain angle and direction.'],
+    controlsTitle: 'Controls', controls: ['Dragging outside the ellipse moves the photo. The mouse wheel or two fingers zoom.', 'Keys in the photo: arrows move the ellipse, Shift with left and right changes the length, Shift with up and down the width. R and Shift+R turn it, F reverses the arrow, + and − zoom.', 'Keys in Patterns: the arrows move the outline of the object, R and Shift+R turn it, D and Shift+D turn the direction arrow.', 'Keys on the wall: the arrows move the point of convergence, faster with Shift.', 'The same code gives the same exercise, also on another computer. That way you can share an exercise.'],
+    resultsTitle: 'Your results', noResults: 'No exercises done yet.', ofTotal: '{n} of {total} correct', r_off: 'Mean error in the angle', r_bias: 'On average too high (+) or too low (−)', r_low: 'Error for angles below 45°', r_high: 'Error for angles from 45°', r_point: 'Mean error, point of convergence', r_wall: 'Mean error, distance to the wall', clear: 'Erase results',
+    limits: ['All stains are drawn by this program. It contains no photo of real blood.', 'This is practice material. Do not use it for casework.', 'The ellipse of every stain matches sin(α) = width / length exactly. Real blood deviates because of the surface, the size of the drop and its speed; on fabric the angle can come out clearly too low.', 'In Whole wall the drops fly in a straight line. Real drops follow a curve because of gravity and air resistance. Straight lines then put the height of the source too high.', 'The limits are our own choice and do not come from a standard: 5% for width / length, 5° for the direction (more for stains that are almost round), 6 cm for the point of convergence and 15% for the distance to the wall.', 'Patterns contains five simple cases. Drip trails, arterial blood, expirated blood and mixed patterns are not included.', 'Real swipes and wipes are harder than these: in a test with 12 analysts, 32% of the swipe or wipe classifications were wrong, and for swipes made with cloth the direction was almost always misread (Yuen et al.).', 'Cast-off here is one or two swings in a circle, with drops flying straight to the wall. A void shows that something was there, not when it was taken away or by whom. A shape that fits does not prove that it was that object.', 'In Patterns a direction is correct up to 20° off. That is our own choice too, as are the objects and their sizes.', 'The stains on the wall are drawn at four times their size. The size in the photo is right.'],
+    sourcesTitle: 'Sources', sources: [['AAFS Standards Board, Technical Report 033 (2017): terms and definitions', terms], ['Liscio & Moore, JBPA 35(3): accuracy of ellipses on a screen, with larger errors above 70°', ellipse], ['Connolly et al. (2012): errors up to about 12° in the impact angle within one pattern', alpha], ['Camana (2013): the area of convergence and its uncertainty', convergence], ['Joris et al. (2022): errors in the area of origin, 17 cm on average for the best method', origin], ['Laan et al. (2015, with the NFI): straight lines put the source too high', curve], ['Drazdik et al. (2024): angles too low on some fabrics', fabric], ['Gardner (2002), only the abstract was read: the direction of a swipe', swipes], ['Yuen et al. (2017), abstract: how often swipe, wipe and direction are misread', reliability], ['Williams et al. (2018): cast-off from a swinging object', bat], ['McCleary et al. (2021), abstract: cast-off as linear trails of elliptical stains', swingPath], ['LibreTexts, Bloodstain patterns: transfers, swipes, wipes and voids', book]],
+    networkSealed: 'Everything happens on your own device; your results stay there.',
+  },
+};
+}
+</script>
+<script>
+'use strict';
+// A drawing surface with real units and y upwards: drag, wheel, pinch, + and -.
+// grab(p, reach) may return a function that follows the pointer; without one, dragging moves the picture.
+class View {
+  constructor(canvas, { draw, grab = () => null, point = () => {}, key = () => false }) {
+    Object.assign(this, { canvas, draw, grab, point, key, size: null, zoom: 1, x: 0, y: 0 });
+    this.fingers = new Map();
+    new ResizeObserver(() => { if (this.whole) this.fit(); else this.paint(); }).observe(canvas);
+    const world = (e) => this.world(e.offsetX, e.offsetY), reach = (e) => (e.pointerType === 'mouse' ? 13 : 26) / this.zoom;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!this.size || e.button) return;
+      canvas.setPointerCapture(e.pointerId);
+      this.fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
+      if (this.fingers.size > 1) { this.moved = 99; this.follow = null; return; }
+      this.moved = 0;
+      this.follow = this.grab(world(e), reach(e));
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const was = this.fingers.get(e.pointerId);
+      if (!was) return;
+      const now = [e.offsetX, e.offsetY], other = [...this.fingers].find(([id]) => id !== e.pointerId)?.[1];
+      this.moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
+      this.fingers.set(e.pointerId, now);
+      if (other) this.zoomBy(Math.hypot(now[0] - other[0], now[1] - other[1]) / Math.max(1, Math.hypot(was[0] - other[0], was[1] - other[1])), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+      else if (this.follow) { if (this.moved > 3) this.follow(world(e)); } else if (this.moved > 5) { this.x -= (now[0] - was[0]) / this.zoom; this.y += (now[1] - was[1]) / this.zoom; this.whole = false; this.paint(); }
+    });
+    const up = (e) => {
+      if (!this.fingers.delete(e.pointerId) || this.fingers.size) return;
+      const still = this.moved <= 5;
+      this.follow = null;
+      if (still && e.type === 'pointerup') this.point(world(e), reach(e));
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+    canvas.addEventListener('keydown', (e) => {
+      if (!this.size || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '+' || e.key === '=') this.zoomBy(1.3);
+      else if (e.key === '-') this.zoomBy(1 / 1.3);
+      else if (!this.key(e)) return;
+      e.preventDefault();
+    });
+  }
+  world(px, py) { return { x: this.x + px / this.zoom, y: this.y + (this.canvas.clientHeight - py) / this.zoom }; }
+  at(p) { return [(p.x - this.x) * this.zoom, this.canvas.clientHeight - (p.y - this.y) * this.zoom]; }
+  show(size, image) { Object.assign(this, { size, image }); this.fit(); }
+  fit() {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    this.whole = true;
+    if (!this.size || !w || !h) return;
+    this.zoom = this.least = Math.min(w / this.size.w, h / this.size.h);
+    this.x = (this.size.w - w / this.zoom) / 2;
+    this.y = (this.size.h - h / this.zoom) / 2;
+    this.paint();
+  }
+  zoomBy(by, px = this.canvas.clientWidth / 2, py = this.canvas.clientHeight / 2) {
+    const p = this.world(px, py), zoom = Math.max(this.least * 0.8, Math.min(this.least * 12, this.zoom * by));
+    this.x = p.x - px / zoom;
+    this.y = p.y - (this.canvas.clientHeight - py) / zoom;
+    this.zoom = zoom;
+    this.whole = false;
+    this.paint();
+  }
+  paint() {
+    if (this.waiting) return;
+    this.waiting = requestAnimationFrame(() => { this.waiting = 0; this.paintNow(); });
+  }
+  paintNow() {
+    const { canvas } = this, dpr = devicePixelRatio || 1, w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (!w || !h || !this.size) return;
+    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+    const c = canvas.getContext('2d'), [x, y] = this.at({ x: 0, y: this.size.h });
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.imageSmoothingQuality = 'high';
+    if (this.image) c.drawImage(this.image, x, y, this.size.w * this.zoom, this.size.h * this.zoom);
+    this.draw(c, (p) => this.at(p), this.zoom);
+  }
+}
+
+const Draw = {
+  TOOL: '#0057d9', TRUE: '#00732f',
+  // A line with a white edge, so that it shows on blood as well as on a light wall.
+  line(c, colour, path, { wide = 2, dash = [], fill } = {}) {
+    c.lineJoin = c.lineCap = 'round';
+    for (const [s, w] of [['#fff', wide + 2.5], [colour, wide]]) { c.beginPath(); path(c); c.setLineDash(dash); c.strokeStyle = s; c.lineWidth = w; c.stroke(); }
+    c.setLineDash([]);
+    if (fill) { c.fillStyle = fill; c.fill(); }
+  },
+  // e: { x, y, width, length, dir }
+  ellipse(c, at, zoom, e, colour, dash) {
+    const [x, y] = at(e);
+    Draw.line(c, colour, () => c.ellipse(x, y, (e.length / 2) * zoom, (e.width / 2) * zoom, -e.dir * Stain.RAD, 0, 2 * Math.PI), { dash });
+  },
+  arrow(c, [x, y], dir, colour, size = 24) { // starts at x, y
+    const a = -dir * Stain.RAD, p = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)];
+    Draw.line(c, colour, () => { c.moveTo(x, y); c.lineTo(...p(size, 0)); c.moveTo(...p(size - 9, -7)); c.lineTo(...p(size, 0)); c.lineTo(...p(size - 9, 7)); }, { wide: 3 });
+  },
+  dot(c, [x, y], colour, r = 7) { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = colour; c.stroke(); },
+
+  // Blood in a picture of which 1 unit is k pixels; toPx turns a point around the middle of the stain into pixels.
+  blood(c, stain, toPx, k) {
+    const trace = () => { c.beginPath(); stain.outline.forEach((p, i) => (i ? c.lineTo(...toPx(p)) : c.moveTo(...toPx(p)))); c.closePath(); };
+    const [x, y] = toPx([0, 0]), r = (stain.length / 2) * k, b = (stain.width / 2) * k;
+    for (const s of stain.satellites) { const [sx, sy] = toPx([s.x, s.y]); c.beginPath(); c.ellipse(sx, sy, s.rx * k, s.ry * k, -stain.dir * Stain.RAD, 0, 2 * Math.PI); c.fillStyle = '#6a0d10'; c.fill(); }
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 1.15);
+    g.addColorStop(0, '#8b1417'); g.addColorStop(0.65, '#7c1013'); g.addColorStop(1, '#5a080b');
+    trace(); c.fillStyle = g; c.fill();
+    c.save(); trace(); c.clip(); c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(48,2,6,.42)'; c.lineWidth = b * 0.22; trace(); c.stroke(); // a dried stain is darker along its edge
+    c.strokeStyle = 'rgba(40,0,4,.4)'; c.lineWidth = b * 0.09; trace(); c.stroke();
+    c.restore();
+  },
+  // The photo of one stain with a scale, as a picture of 1600 x 1200.
+  photo(stain, photo) {
+    return Draw.picture({ ...photo, level: stain.level }, 'mm', (c, k, H) => Draw.blood(c, stain, ([x, y]) => [(photo.x + x) * k, H - (photo.y + y) * k], k));
+  },
+  // A surface, what paint(c, k, H) puts on it, the light, grain and a scale. photo.w is in the unit of the scale.
+  picture(photo, unit, paint) {
+    const W = 1600, H = 1200, k = W / photo.w, rnd = Stain.random(`surface ${photo.seed}`);
+    const image = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = image.getContext('2d');
+    const [base, grain] = { tile: ['#e9eae6', 5], paint: ['#ddd8c9', 15], wood: ['#c9a878', 12] }[photo.surface];
+    c.fillStyle = base; c.fillRect(0, 0, W, H);
+    if (photo.surface === 'wood') for (let i = 0; i < 90; i++) {
+      const y = rnd() * H, w = rnd.between(1, 9), bend = rnd.between(-26, 26);
+      c.strokeStyle = `rgba(96,58,22,${rnd.between(0.05, 0.22)})`; c.lineWidth = w;
+      c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * 0.3, y + bend, W * 0.7, y - bend, W, y + bend / 2); c.stroke();
+    }
+    paint(c, k, H);
+    const light = c.createLinearGradient(0, 0, W, H * rnd.between(-0.4, 1)); // lamp from one side
+    light.addColorStop(0, `rgba(255,255,255,${0.06 * photo.level})`); light.addColorStop(1, `rgba(0,0,0,${0.07 * photo.level})`);
+    c.fillStyle = light; c.fillRect(0, 0, W, H);
+    const data = c.getImageData(0, 0, W, H), d = data.data;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { // grain in blocks of 2 x 2
+      const n = (rnd() + rnd() - 1) * grain;
+      for (const i of [y * W + x, y * W + x + 1, (y + 1) * W + x, (y + 1) * W + x + 1]) { d[i * 4] += n; d[i * 4 + 1] += n; d[i * 4 + 2] += n; }
+    }
+    c.putImageData(data, 0, 0);
+    // The scale: every small step is 1 mm, or 1 cm for a pattern.
+    const mm = Math.floor((photo.w * 0.8) / (photo.w > 12 ? 5 : 1)) * (photo.w > 12 ? 5 : 1), x0 = photo.w * 0.05 * k, y0 = H * 0.86, big = photo.w > 60 ? 10 : photo.w > 12 ? 5 : 1;
+    c.fillStyle = '#fff'; c.fillRect(x0 - 24, y0, mm * k + 124, H * 0.115);
+    c.fillStyle = '#111';
+    for (let i = 0; i < mm; i += big) if ((i / big) % 2 === 0) c.fillRect(x0 + i * k, y0 + 100, Math.min(big, mm - i) * k, 22);
+    c.lineWidth = 2; c.strokeStyle = '#111'; c.strokeRect(x0, y0 + 100, mm * k, 22);
+    c.font = '600 32px Arial,sans-serif'; c.textAlign = 'center';
+    for (let i = 0; i <= mm; i++) { const long = i % big === 0; c.fillRect(x0 + i * k - (long ? 1.5 : 1), y0, long ? 3 : 2, long ? 40 : 22); if (long) c.fillText(i, x0 + i * k, y0 + 74); }
+    c.textAlign = 'left'; c.fillText(unit, x0 + mm * k + 28, y0 + 74);
+    return image;
+  },
+
+  // ---------- patterns; lengths in cm ----------
+  loops(c, loops, at) { c.beginPath(); for (const pts of loops) { pts.forEach((p, i) => (i ? c.lineTo(...at(p)) : c.moveTo(...at(p)))); c.closePath(); } },
+  pattern(ex) {
+    const rnd = Stain.random(`paint ${ex.seed}`);
+    return Draw.picture(ex, 'cm', (c, k, H) => {
+      const at = ([x, y]) => [x * k, H - y * k];
+      if (ex.kind === 'contact') Draw.contact(c, ex, at, k, rnd);
+      if (ex.smear) Draw.smear(c, ex, k, H, rnd);
+    });
+  },
+  // Blood pressed on by an object: uneven, darker along the edge, and at level 3 weaker at one end.
+  contact(c, ex, at, k, rnd) {
+    const { width: W, height: H } = c.canvas, layer = Object.assign(document.createElement('canvas'), { width: W, height: H }), q = layer.getContext('2d');
+    const loops = Pattern.OBJECTS[ex.object].loops.map((l) => Pattern.place(l, ex.place)), [x, y] = at([ex.place.x, ex.place.y]), size = Pattern.OBJECTS[ex.object].h * k;
+    Draw.loops(q, loops, at); q.fillStyle = 'rgba(122,16,19,.86)'; q.fill('evenodd');
+    q.save(); q.clip('evenodd'); q.strokeStyle = 'rgba(64,4,8,.75)'; q.lineWidth = 0.22 * k; Draw.loops(q, loops, at); q.stroke(); q.restore();
+    q.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 900 * ex.level; i++) { // spots where there was less blood or no contact
+      const r = rnd.between(0.03, 0.32) * k; q.fillStyle = `rgba(0,0,0,${rnd.between(0.05, 0.3)})`;
+      q.beginPath(); q.ellipse(x + (rnd() - 0.5) * size * 1.1, y + (rnd() - 0.5) * size * 1.1, r, r * rnd.between(0.4, 1), rnd() * 3, 0, 2 * Math.PI); q.fill();
+    }
+    if (ex.partial) {
+      const a = (rnd() < 0.5 ? 0 : 180) + ex.place.rot + 90, u = Math.cos(a * Stain.RAD) * size / 2, v = -Math.sin(a * Stain.RAD) * size / 2, g = q.createLinearGradient(x, y, x + u, y + v);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); q.fillStyle = g; q.fillRect(0, 0, W, H);
+    }
+    c.drawImage(layer, 0, 0);
+  },
+  smear(c, ex, k, H, rnd) {
+    const s = ex.smear;
+    c.save(); c.translate(s.x * k, H - s.y * k); c.rotate(-s.rot * Stain.RAD); c.scale(k, -k); // now in cm, with the motion to the right
+    if (ex.kind === 'wipe') for (const b of s.stains) {
+      const trace = () => { c.beginPath(); b.outline.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); };
+      trace(); c.fillStyle = '#7c1013'; c.fill();
+      c.save(); trace(); c.clip();
+      // The object took blood away in its path; the edge of the stain had dried and stayed.
+      c.fillStyle = { tile: '#e9eae6', paint: '#ddd8c9', wood: '#c9a878' }[ex.surface];
+      for (let i = 0; i < 110; i++) { c.globalAlpha = rnd.between(0.1, 0.42); const w = rnd.between(0.05, 0.2); c.fillRect(b.u - b.r * rnd.between(0.4, 1.1), (rnd() - 0.5) * (s.wide - w), b.r * 2.4, w); }
+      c.globalAlpha = 1; trace(); c.strokeStyle = 'rgba(80,6,10,.9)'; c.lineWidth = 0.26; c.stroke();
+      c.restore();
+    }
+    c.lineCap = 'round';
+    for (const { v, u0, u1, w, a0, a1 } of s.streaks) {
+      const y = (u) => v + s.bend * u * u, g = c.createLinearGradient(u0, 0, u1, 0), rgb = `${112 + Math.round(rnd() * 26)},14,17`;
+      g.addColorStop(0, `rgba(${rgb},${a0})`); g.addColorStop(0.55, `rgba(${rgb},${(a0 + a1) / 2})`); g.addColorStop(1, `rgba(${rgb},${a1})`);
+      c.strokeStyle = g; c.lineWidth = w; c.beginPath(); c.moveTo(u0, y(u0)); c.quadraticCurveTo((u0 + u1) / 2, 2 * y((u0 + u1) / 2) - (y(u0) + y(u1)) / 2, u1, y(u1)); c.stroke();
+    }
+    c.restore();
+  },
+  // Spatter stays sharp at every zoom, because it is drawn on top of the picture. loops: a void with a sharp edge.
+  spatter(c, stains, at, zoom, voids) {
+    c.save();
+    if (voids) { Draw.loops(c, [[[-1e3, -1e3], [1e3, -1e3], [1e3, 1e3], [-1e3, 1e3]], ...voids], (p) => at({ x: p[0], y: p[1] })); c.clip('evenodd'); }
+    Draw.loops(c, stains.map((s) => s.outline), (p) => at({ x: p[0], y: p[1] }));
+    c.fillStyle = '#7c1013'; c.fill('nonzero'); c.strokeStyle = 'rgba(64,3,8,.8)'; c.lineWidth = Math.max(0.3, 0.03 * zoom); c.lineJoin = 'round'; c.stroke();
+    c.restore();
+  },
+};
+Object.assign(globalThis, { View, Draw });
+</script>
+<script>
+'use strict';
+// The exercise "Patterns": three questions about one photo. app.js calls this; the helpers used here come from there.
+const PatternView = (() => {
+  let kind, aim, noAim, object, spot; // aim: { x, y, dir }, x and y are the tail; object: an id, 'none' or null; spot: where its outline lies
+  const real = () => ex.pattern, reachOf = () => real().w * 0.22;
+  const tip = (a) => ({ x: a.x + reachOf() * Math.cos(a.dir * Stain.RAD), y: a.y + reachOf() * Math.sin(a.dir * Stain.RAD) });
+  const shape = () => (object && object !== 'none' ? Pattern.OBJECTS[object] : null);
+  const knob = () => { const r = shape().h / 2 + real().w * 0.045, a = (spot.rot + 90) * Stain.RAD; return { x: spot.x + r * Math.cos(a), y: spot.y + r * Math.sin(a) }; }; // turns the outline
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const redraw = () => { message = null; $('status').textContent = ''; photoView.paint(); };
+  const update = () => { redraw(); renderTask(); };
+
+  function open() { kind = aim = object = null; noAim = false; spot = { x: real().w / 2, y: real().h * 0.57, rot: 0 }; }
+  const missing = () => (!kind ? 'needKind' : !aim && !noAim ? 'needAim' : !object ? 'needObject' : null);
+  const answer = () => ({ kind, dir: noAim ? null : aim.dir, object: object === 'none' ? null : object });
+  const name = () => (real().kind === 'impact' && real().object ? 'void' : real().kind);
+
+  function grab(p, reach) {
+    if (aim) {
+      const t = tip(aim);
+      if (far(t, p) <= reach) return (now) => { aim.dir = Stain.norm(Math.atan2(now.y - aim.y, now.x - aim.x) / Stain.RAD); redraw(); };
+      if (far(aim, p) <= reach) { const off = [aim.x - p.x, aim.y - p.y]; return (now) => { aim.x = now.x + off[0]; aim.y = now.y + off[1]; redraw(); }; }
+    }
+    if (!shape()) return null;
+    if (far(knob(), p) <= reach) return (now) => { spot.rot = Stain.norm(Math.atan2(now.y - spot.y, now.x - spot.x) / Stain.RAD - 90); redraw(); };
+    if (far(spot, p) > reach && !Pattern.inside([Pattern.place(shape().loops[0], spot)], p.x, p.y)) return null;
+    const off = [spot.x - p.x, spot.y - p.y];
+    return (now) => { spot.x = now.x + off[0]; spot.y = now.y + off[1]; redraw(); };
+  }
+  function key(e) {
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], step = real().w * (e.shiftKey ? 0.02 : 0.004), turn = e.shiftKey ? 2 : -2;
+    if (arrow && shape()) { spot.x += arrow[0] * step; spot.y += arrow[1] * step; }
+    else if (/^r$/i.test(e.key) && shape()) spot.rot = Stain.norm(spot.rot + turn);
+    else if (/^d$/i.test(e.key) && aim) aim.dir = Stain.norm(aim.dir + turn);
+    else return false;
+    redraw();
+    return true;
+  }
+  function draw(c, at, zoom) {
+    const x = real(), placed = (id, where) => Pattern.OBJECTS[id].loops.map((l) => Pattern.place(l, where)), px = (p) => at({ x: p[0], y: p[1] });
+    const [x0, y0] = at({ x: 0, y: x.h }), [x1, y1] = at({ x: x.w, y: 0 });
+    c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+    if (x.stains.length) Draw.spatter(c, x.stains, at, zoom, x.sharp ? placed(x.object, x.place) : null);
+    c.restore();
+    const outline = (loops, colour, dash) => { for (const l of loops) Draw.line(c, colour, () => { l.forEach((p, i) => (i ? c.lineTo(...px(p)) : c.moveTo(...px(p)))); c.closePath(); }, { dash }); };
+    if (shape()) {
+      outline(placed(object, spot), BLUE);
+      if (!done) { const top = Pattern.place([[0, shape().h / 2]], spot)[0]; Draw.line(c, BLUE, () => { c.moveTo(...px(top)); c.lineTo(...at(knob())); }); Draw.dot(c, at(knob()), BLUE); }
+    }
+    if (aim) { Draw.arrow(c, at(aim), aim.dir, BLUE, reachOf() * zoom); if (!done) { Draw.dot(c, at(aim), BLUE); Draw.dot(c, at(tip(aim)), BLUE); } }
+    if (!done || !showTrue) return;
+    if (x.object) outline(placed(x.object, x.place), GREEN, [7, 6]);
+    if (x.dir !== null) {
+      const from = x.smear ?? { x: x.w / 2, y: x.h * 0.58 }, n = (x.dir + 90) * Stain.RAD, aside = x.w * 0.12, l = reachOf() * 1.2, a = x.dir * Stain.RAD; // beside the pattern, so that it stays visible
+      Draw.arrow(c, at({ x: from.x + aside * Math.cos(n) - (l / 2) * Math.cos(a), y: from.y + aside * Math.sin(n) - (l / 2) * Math.sin(a) }), x.dir, GREEN, l * zoom);
+    }
+  }
+
+  const choice = (group, options, chosen, pick) => el('div', { className: 'choice', role: 'radiogroup', ariaLabel: t(group) }, ...options.map(([id, text, extra = []]) => el('label', {}, el('input', { type: 'radio', name: group, value: id, checked: chosen === id, disabled: !!done, onchange: () => { pick(id); update(); } }), ...extra, el('span', {}, text), ...(Pattern.OBJECTS[id] ? [el('small', {}, t('size', { w: num(Pattern.OBJECTS[id].w, 1), h: num(Pattern.OBJECTS[id].h, 1) }))] : []))));
+  function icon(id) { // every object at the same scale
+    const make = (tag, props) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) n.setAttribute(k, v); return n; };
+    const svg = make('svg', { viewBox: '-15 -15 30 30', 'aria-hidden': 'true' });
+    svg.append(make('path', { d: Pattern.OBJECTS[id].loops.map((l) => `M${l.map(([a, b]) => `${a.toFixed(2)} ${(-b).toFixed(2)}`).join('L')}Z`).join('') }));
+    return svg;
+  }
+  function sheet() {
+    const parts = [
+      el('div', { className: 'cell' }, el('h2', {}, t('step1P')), choice('step1P', Pattern.KINDS.map((k) => [k, t(`k_${k}`)]), kind, (k) => { kind = k; })),
+      el('div', { className: 'cell' }, el('h2', {}, t('step2P')), choice('step2P', [['arrow', t('aimSet')], ['none', t('aimNone')]], aim ? 'arrow' : noAim ? 'none' : null, (k) => { noAim = k === 'none'; aim = noAim ? null : { x: real().w * 0.12, y: real().h * 0.9, dir: 0 }; }), ...(aim && !done ? [p(t('aimHow'))] : [])),
+      el('div', { className: 'cell' }, el('h2', {}, t('step3P')), ...(done ? [] : [p(t('objectHow'))]), choice('step3P', [...real().options.map((id) => [id, t(`o_${id}`), [icon(id)]]), ['none', t('objectNone')]], object, (k) => { object = k; }))];
+    if (!done) return [...parts, el('div', { className: 'cell' }, el('button', { type: 'button', className: 'act', id: 'checkP', onclick: check }, t('check')))];
+    const d = done, x = real(), n = [d.kindRight, d.dirRight, d.objectRight].filter(Boolean).length, thing = (id) => t(id ? `o_${id}` : 'objectNone'), off = { a: d.off === null ? '' : deg(d.off, 0), n: num(Exercise.AIM) };
+    const dir = d.dirRight ? (d.off === null ? 'dirNoneRight' : 'dirRight') : d.reversed ? 'dirReversed' : x.dir === null ? 'dirInvented' : d.off === null ? 'dirMissed' : 'dirWrong';
+    return [el('div', { className: 'cell' }, el('h2', { id: 'verdict', tabIndex: -1, className: d.right ? 'good' : 'bad' }, t(d.right ? 'rightP' : n ? 'halfP' : 'wrongP', { n })),
+      line(d.kindRight, t(d.kindRight ? 'kindRight' : 'kindWrong', { a: t(`k_${kind}`), b: t(`k_${x.kind}`) })),
+      line(d.dirRight, t(dir, off)),
+      line(d.objectRight, x.object ? t(d.objectRight ? 'objectRight' : 'objectWrong', { a: thing(object === 'none' ? null : object), b: thing(x.object) }) : t('objectNo')),
+      p(t(`why_${x.unclear ? 'unclear' : name()}`)),
+      ...(x.dir !== null || x.object ? [el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: showTrue, onchange: (e) => { showTrue = e.target.checked; photoView.paint(); } }), el('span', {}, t('showTrueP')))] : [])), ...parts];
+  }
+  return { open, missing, answer, name, grab, key, draw, sheet };
+})();
+</script>
+<script>
+'use strict';
+// The screen. kit.js supplies $, el, t, num, recall, remember, start and lang.
+let level = recall('level', 1), ex = null, message = null, done = null, typed = '';
+let nr = 1, measured = {}, point = null; // measured: per stain { x, y, width, length, dir, touched, use }; x and y in the photo, in mm
+let showTrue = true;
+const { TOOL: BLUE, TRUE: GREEN } = Draw;
+
+const mode = () => ex.mode;
+const spot = () => (mode() === 'W' ? ex.wall.stains[nr - 1] : ex); // the stain in the photo, with its photo
+const mine = () => measured[nr];
+const mm = (n) => `${n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mm`;
+const deg = (n, d = 1) => `${n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })}°`;
+const cm = (n) => `${num(n, 1)} cm`;
+const signed = (n, f) => { const s = f(Math.abs(n)); return (/[1-9]/.test(s) ? (n < 0 ? '−' : '+') : '') + s; };
+const used = () => Object.entries(measured).filter(([, m]) => m.touched && m.use).map(([n, m]) => { const s = ex.wall.stains[n - 1]; return { nr: Number(n), x: s.x, y: s.y, width: m.width, length: m.length, dir: m.dir }; });
+
+// ---------- the photo of one stain, with the ellipse ----------
+const ends = (e) => { const c = Math.cos(e.dir * Stain.RAD), s = Math.sin(e.dir * Stain.RAD), a = e.length / 2, b = e.width / 2; return { front: { x: e.x + a * c, y: e.y + a * s }, back: { x: e.x - a * c, y: e.y - a * s }, left: { x: e.x - b * s, y: e.y + b * c }, right: { x: e.x + b * s, y: e.y - b * c } }; };
+const least = () => spot().photo.w * 0.012;
+function change(values) {
+  if (done) return;
+  Object.assign(mine(), values);
+  mine().touched = true;
+  message = null;
+  photoView.paint(); wallView.paint();
+  renderTask();
+}
+const photoView = new View($('photoView'), {
+  grab(p, reach) {
+    if (done) return null;
+    if (mode() === 'P') return PatternView.grab(p, reach);
+    const e = mine(), h = ends(e);
+    const near = Object.entries(h).map(([k, q]) => [Math.hypot(q.x - p.x, q.y - p.y), k]).sort((a, b) => a[0] - b[0])[0];
+    if (near[0] <= reach) {
+      const k = near[1], q = h[k], off = [q.x - p.x, q.y - p.y];
+      if (k === 'front' || k === 'back') { // the other end stays where it is
+        const fixed = h[k === 'front' ? 'back' : 'front'];
+        return (now) => {
+          const x = now.x + off[0], y = now.y + off[1], dx = x - fixed.x, dy = y - fixed.y, length = Math.max(least(), Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+          change({ length, dir: Stain.norm(a / Stain.RAD + (k === 'back' ? 180 : 0)), x: fixed.x + (length / 2) * Math.cos(a), y: fixed.y + (length / 2) * Math.sin(a) });
+        };
+      }
+      return (now) => { const c = Math.cos(e.dir * Stain.RAD), s = Math.sin(e.dir * Stain.RAD); change({ width: Math.max(least(), 2 * Math.abs((now.x + off[0] - e.x) * -s + (now.y + off[1] - e.y) * c)) }); };
+    }
+    const c = Math.cos(e.dir * Stain.RAD), s = Math.sin(e.dir * Stain.RAD), u = (p.x - e.x) * c + (p.y - e.y) * s, v = (p.y - e.y) * c - (p.x - e.x) * s;
+    if ((u / e.length) ** 2 + (v / e.width) ** 2 > 0.25) return null;
+    const off = [e.x - p.x, e.y - p.y];
+    return (now) => change({ x: now.x + off[0], y: now.y + off[1] });
+  },
+  key(e) {
+    if (mode() === 'P') return !done && PatternView.key(e);
+    const m = mine(), step = spot().photo.w * 0.002, arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (done || !(arrow || /^[rf]$/i.test(e.key))) return false;
+    if (arrow && !e.shiftKey) change({ x: m.x + arrow[0] * step, y: m.y + arrow[1] * step });
+    else if (arrow) change({ length: Math.max(least(), m.length + arrow[0] * step), width: Math.max(least(), m.width + arrow[1] * step) });
+    else if (/f/i.test(e.key)) flip();
+    else change({ dir: Stain.norm(m.dir + (e.shiftKey ? 1 : -1)) });
+    return true;
+  },
+  draw(c, at, zoom) {
+    if (mode() === 'P') return PatternView.draw(c, at, zoom);
+    const e = mine(), s = spot();
+    if (done && showTrue) {
+      const real = { x: s.photo.x, y: s.photo.y, width: s.stain.width, length: s.stain.length, dir: s.stain.dir };
+      Draw.ellipse(c, at, zoom, real, GREEN, [7, 6]);
+      Draw.arrow(c, at(ends(real).front), real.dir, GREEN, 40);
+    }
+    if (done && !e.touched) return;
+    Draw.ellipse(c, at, zoom, e, BLUE);
+    const h = ends(e);
+    Draw.arrow(c, at(h.front), e.dir, BLUE, 26);
+    if (!done) for (const q of Object.values(h)) Draw.dot(c, at(q), BLUE);
+  },
+});
+const flip = () => change({ dir: Stain.norm(mine().dir + 180) });
+
+// ---------- the wall ----------
+const ENLARGED = 4; // stains on the wall are drawn four times their size, or they would be too small to see
+const wallView = new View($('wallView'), {
+  grab(p, reach) { return !done && point && Math.hypot(point.x - p.x, point.y - p.y) <= reach ? (now) => { point = { x: now.x, y: now.y }; renderTask(); wallView.paint(); } : null; },
+  point(p, reach) {
+    const near = ex.wall.stains.map((s) => [Math.min(Math.hypot(s.x - p.x, s.y - p.y), Math.hypot(...label(s).map((v, i) => v - [p.x, p.y][i]))), s]).sort((a, b) => a[0] - b[0])[0];
+    if (near[0] <= Math.max(reach, 3.2)) return choose(near[1].nr);
+    if (done || p.x < 0 || p.y < 0 || p.x > ex.wall.w || p.y > ex.wall.h) return;
+    point = p; message = null;
+    renderTask(); wallView.paint();
+  },
+  key(e) {
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], far = e.shiftKey ? 5 : 0.5;
+    if (!arrow || done) return false;
+    point = point ? { x: point.x + arrow[0] * far, y: point.y + arrow[1] * far } : { x: ex.wall.w / 2, y: ex.wall.h / 2 };
+    renderTask(); wallView.paint();
+    return true;
+  },
+  draw(c, at, zoom) {
+    const w = ex.wall, [x0, y0] = at({ x: 0, y: w.h }), [x1, y1] = at({ x: w.w, y: 0 });
+    c.fillStyle = '#e7e4da'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.strokeStyle = 'rgba(0,0,0,.09)'; c.lineWidth = 1; c.beginPath();
+    for (let x = 10; x < w.w; x += 10) { c.moveTo(at({ x, y: 0 })[0], y0); c.lineTo(at({ x, y: 0 })[0], y1); }
+    for (let y = 10; y < w.h; y += 10) { c.moveTo(x0, at({ x: 0, y })[1]); c.lineTo(x1, at({ x: 0, y })[1]); }
+    c.stroke();
+    for (const s of w.stains) { const [x, y] = at(s), k = (zoom / 10) * ENLARGED; Draw.blood(c, s.stain, ([u, v]) => [x + u * k, y - v * k], k); }
+    c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+    for (const m of used()) { // back along the direction, to where the drop came from
+      const r = 220, a = m.dir * Stain.RAD;
+      Draw.line(c, BLUE, () => { c.moveTo(...at(m)); c.lineTo(...at({ x: m.x - r * Math.cos(a), y: m.y - r * Math.sin(a) })); }, { wide: 1.5 });
+    }
+    c.restore();
+    for (const s of w.stains) { // numbered markers, as at a scene
+      const [x, y] = at({ x: label(s)[0], y: label(s)[1] }), r = Math.max(9, Math.min(15, zoom * 2.3)), now = s.nr === nr;
+      c.fillStyle = '#ffd400'; c.strokeStyle = now ? BLUE : '#111'; c.lineWidth = now ? 4 : 1;
+      c.beginPath(); c.rect(x - r, y - r, 2 * r, 2 * r); c.fill(); c.stroke();
+      c.fillStyle = '#111'; c.font = `700 ${r * 1.25}px Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.nr, x, y + 1);
+      if (measured[s.nr]?.touched) { c.fillStyle = BLUE; c.fillRect(x - r, y + r - 3, 2 * r, 3); }
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    }
+    const mark = (p, colour) => { const [x, y] = at(p); Draw.line(c, colour, () => { c.moveTo(x - 11, y); c.lineTo(x + 11, y); c.moveTo(x, y - 11); c.lineTo(x, y + 11); }, { wide: 3 }); };
+    if (done) { const [x, y] = at(w.origin); Draw.line(c, GREEN, () => c.arc(x, y, Exercise.NEAR * zoom, 0, 2 * Math.PI), { dash: [6, 5] }); mark(w.origin, GREEN); }
+    if (point) mark(point, BLUE);
+  },
+});
+const label = (s) => [s.x, s.y + (s.y > 88 ? -6.5 : 6.5)];
+
+// ---------- exercises ----------
+function open(code) {
+  ex = Exercise.build(code);
+  measured = {}; point = null; done = null; typed = ''; message = null; showTrue = true;
+  if (mode() === 'P') { PatternView.open(); photoView.show(ex.pattern, Draw.pattern(ex.pattern)); return render(); }
+  if (mode() === 'W') wallView.show(ex.wall);
+  choose(1);
+}
+function choose(n) {
+  nr = n;
+  const s = spot(), p = s.photo;
+  // The ellipse starts as the same flat shape everywhere, so that it does not give the answer away.
+  measured[nr] ??= { x: p.w / 2, y: p.h * 0.57, width: p.w * 0.16, length: p.w * 0.3, dir: 0, touched: false, use: true };
+  photoView.show(p, Draw.photo(s.stain, p));
+  render();
+}
+const fresh = () => open(Exercise.newCode(mode(), level));
+const keep = (kind, row) => { const all = recall('results', {}); all[kind] = [...(all[kind] ?? []), row].slice(-200); remember('results', all); };
+
+function check(e) {
+  e.preventDefault();
+  if (done) return;
+  const n = Kit.number(typed), say = (...m) => { message = m; $('status').textContent = t(...m); };
+  if (mode() === 'P') {
+    const missing = PatternView.missing();
+    if (missing) return say(missing);
+    done = Exercise.scorePattern(ex.pattern, PatternView.answer());
+    keep('P', { k: PatternView.name(), ok: done.right });
+  } else if (mode() === 'V') {
+    if (!mine().touched) return say('needEllipse');
+    if (n === null || n < 0 || n > 90) return say('needAngle');
+    done = Exercise.scoreStain(ex.stain, mine(), n);
+    keep('V', { a: ex.stain.alpha, e: done.error, ok: done.angleRight && done.dirRight });
+  } else {
+    if (used().length < Exercise.NEEDED) return say('needStains', { n: Exercise.NEEDED });
+    if (!point) return say('needPoint');
+    if (n === null || n <= 0) return say('needWall');
+    done = Exercise.scoreWall(ex.wall, used(), point, n);
+    keep('W', { d: done.off, e: done.error, ok: done.pointRight && done.wallRight });
+  }
+  message = null;
+  render();
+  $('verdict').focus();
+}
+
+// ---------- the measuring sheet ----------
+const p = (text, className = '') => el('p', { className }, text);
+const line = (ok, text) => el('p', { className: ok ? 'good' : 'bad' }, text);
+const table = (head, rows, className = '') => el('table', { className }, el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, ...rows.map(([h, ...r]) => el('tr', {}, el('th', { scope: 'row' }, h), ...r.map((x) => el('td', {}, x))))));
+
+function answerForm(labelKey, unit) {
+  const input = el('input', { type: 'text', id: 'answer', inputMode: 'decimal', autocomplete: 'off', value: typed, disabled: !!done, oninput: (e) => { typed = e.target.value; } });
+  return el('form', { onsubmit: check }, el('label', { htmlFor: 'answer' }, t(labelKey)), el('div', { className: 'row' }, input, el('span', {}, unit), ...(done ? [] : [el('button', { className: 'act' }, t('check'))])));
+}
+const formula = (key) => el('details', { open: opened.has(key), ontoggle: (e) => { if (e.target.open) opened.add(key); else opened.delete(key); } }, el('summary', {}, t('formula')), p(t(key)));
+const opened = new Set();
+const trueBox = () => el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: showTrue, onchange: (e) => { showTrue = e.target.checked; photoView.paint(); } }), el('span', {}, t('showTrue')));
+
+function sheetStain() {
+  const m = mine();
+  const size = el('dl', { className: 'size' }, ...[['width', mm(m.width)], ['length', mm(m.length)], ['dir', deg(m.dir, 0)]].map(([k, v]) => el('div', {}, el('dt', {}, t(k)), el('dd', {}, v))));
+  const parts = [el('div', { className: 'cell' }, el('h2', {}, t('step1V')), p(t('ellipseHow')), size, ...(done ? [] : [el('button', { type: 'button', id: 'flip', onclick: flip }, t('flip'))])),
+    el('div', { className: 'cell' }, el('h2', {}, t('step2V')), answerForm('angle', '°'), ...(done ? [] : [formula('formulaV')]))];
+  if (done) {
+    const s = ex.stain, d = done, tips = [];
+    if (!d.summed) tips.push(line(false, t(`slip_${d.slip}`, { a: deg(d.own) })));
+    if (d.reversed) tips.push(line(false, t('reversed')));
+    else if (!d.dirRight) tips.push(line(false, t('dirOff', { n: num(d.turn, 0) })));
+    if (d.length > Exercise.SIZE) tips.push(line(false, t(s.tail ? 'tooLongTail' : 'tooLong')));
+    if (d.length < -Exercise.SIZE) tips.push(line(false, t('tooShort')));
+    if (d.width > Exercise.SIZE) tips.push(line(false, t('tooWide')));
+    if (d.width < -Exercise.SIZE) tips.push(line(false, t('tooNarrow')));
+    if (d.angleRight && !d.sizeRight) tips.push(p(t('lucky')));
+    parts.push(el('div', { className: 'cell' }, el('h2', { id: 'verdict', tabIndex: -1, className: d.angleRight && d.dirRight ? 'good' : 'bad' }, t(d.angleRight && d.dirRight ? 'rightV' : d.angleRight ? 'halfV' : 'wrongV')),
+      table(['', t('you'), t('real'), t('off')], [
+        [t('width'), mm(m.width), mm(s.width), signed(d.width * 100, (x) => `${num(x, 0)}%`)], [t('length'), mm(m.length), mm(s.length), signed(d.length * 100, (x) => `${num(x, 0)}%`)],
+        [t('dir'), deg(m.dir, 0), deg(s.dir, 0), deg(d.off, 0)], [t('angle'), deg(Kit.number(typed)), deg(s.alpha), signed(d.error, deg)]]),
+      ...tips, p(t('range', { a: deg(d.low), b: deg(d.high) }), 'dim'), trueBox()));
+  }
+  return parts;
+}
+function sheetWall() {
+  const list = used(), rows = point ? Exercise.heights(list, point) : [];
+  const all = Object.entries(measured).filter(([, m]) => m.touched);
+  const parts = [el('div', { className: 'cell' }, el('h2', {}, t('step1W')), p(t('wallHow', { n: Exercise.NEEDED })), ...(done ? [] : [el('button', { type: 'button', id: 'flip', onclick: flip }, t('flip'))])),
+    el('div', { className: 'cell' }, el('h2', {}, t('step2W')), p(t('pointHow')),
+      ...(all.length ? [table([t('stain'), t('angleShort'), t('distance'), ...(done ? [t('toWall')] : []), t('use')], all.map(([n, m]) => {
+        const r = rows.find((q) => q.nr === Number(n));
+        return [el('button', { type: 'button', className: 'nr', ariaLabel: t('openStain', { n }), ariaPressed: Number(n) === nr, onclick: () => choose(Number(n)) }, n), deg(Exercise.angle(m.width, m.length)), r ? num(r.d, 1) : '–', ...(done ? [r ? num(r.z, 1) : '–'] : []),
+          el('label', { className: 'tick' }, el('input', { type: 'checkbox', checked: m.use, disabled: !!done, ariaLabel: t('useStain', { n }), onchange: (e) => { m.use = e.target.checked; renderTask(); wallView.paint(); } }))];
+      }))] : [p(t('noneYet'), 'dim')])),
+    el('div', { className: 'cell' }, el('h2', {}, t('step3W')), answerForm('toWallLong', 'cm'), ...(done ? [] : [formula('formulaW')]))];
+  if (done) {
+    const d = done, o = ex.wall.origin, ok = d.pointRight && d.wallRight, names = (list) => list.join(', ');
+    parts.push(el('div', { className: 'cell' }, el('h2', { id: 'verdict', tabIndex: -1, className: ok ? 'good' : 'bad' }, t(ok ? 'rightW' : d.pointRight || d.wallRight ? 'halfW' : 'wrongW')),
+      line(d.pointRight, t('pointOff', { d: cm(d.off), n: num(Exercise.NEAR) })),
+      line(d.wallRight, t('wallOff', { a: cm(Kit.number(typed)), b: cm(o.z), n: num(Exercise.FAR * 100) })),
+      ...(d.summed ? [] : [line(false, t('ownWall', { a: cm(d.own) }))]),
+      ...(d.reversed.length ? [line(false, t('reversedW', { list: names(d.reversed) }))] : []),
+      ...(d.other.length ? [line(false, t('otherUsed', { list: names(d.other) }))] : []),
+      ...(d.steep.length ? [line(false, t('steepUsed', { list: names(d.steep) }))] : []),
+      ...['other', 'steep'].flatMap((k) => { const l = ex.wall.stains.filter((s) => s.kind === k && !d[k].includes(s.nr)).map((s) => s.nr); return l.length ? [p(t(`${k}Free`, { list: names(l) }))] : []; }),
+      p(t('seeWall'), 'dim'), trueBox()));
+  }
+  return parts;
+}
+// Rebuilds the sheet, and keeps the keyboard where it was.
+function renderTask() {
+  const list = () => [...$('task').querySelectorAll('button, input, summary')], held = list().indexOf(document.activeElement);
+  $('task').replaceChildren(...{ V: sheetStain, W: sheetWall, P: PatternView.sheet }[mode()]());
+  if (held >= 0) { const e = list()[held]; e?.focus({ preventScroll: true }); if (e?.type === 'text') e.setSelectionRange(e.value.length, e.value.length); }
+  $('status').textContent = message ? t(...message) : '';
+}
+function renderResults() {
+  const all = recall('results', {}), avg = (list) => list.reduce((a, b) => a + b, 0) / list.length, rows = [];
+  if (all.V) {
+    rows.push(['modeV', t('ofTotal', { n: all.V.filter((r) => r.ok).length, total: all.V.length })], ['r_off', deg(avg(all.V.map((r) => Math.abs(r.e))))], ['r_bias', signed(avg(all.V.map((r) => r.e)), deg)]);
+    const [low, high] = [all.V.filter((r) => r.a < 45), all.V.filter((r) => r.a >= 45)];
+    if (low.length && high.length) rows.push(['r_low', deg(avg(low.map((r) => Math.abs(r.e))))], ['r_high', deg(avg(high.map((r) => Math.abs(r.e))))]);
+  }
+  if (all.W) rows.push(['modeW', t('ofTotal', { n: all.W.filter((r) => r.ok).length, total: all.W.length })], ['r_point', cm(avg(all.W.map((r) => r.d)))], ['r_wall', cm(avg(all.W.map((r) => Math.abs(r.e))))]);
+  if (all.P) {
+    rows.push(['modeP', t('ofTotal', { n: all.P.filter((r) => r.ok).length, total: all.P.length })]);
+    for (const k of [...Pattern.KINDS, 'void']) { const l = all.P.filter((r) => r.k === k); if (l.length) rows.push([`k_${k}`, t('ofTotal', { n: l.filter((r) => r.ok).length, total: l.length })]); }
+  }
+  $('results').replaceChildren(...(rows.length ? rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, t(k)), el('td', {}, v))) : [el('tr', {}, el('td', {}, t('noResults')))]));
+  $('clear').hidden = !rows.length;
+  showProgress($('results'), ['V', 'W', 'P'].filter((k) => all[k]).map((k) => [...bothNames('mode' + k), all[k].filter((r) => r.ok).length, all[k].length]));
+}
+function render() {
+  document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-current', b.dataset.mode === mode()));
+  document.querySelectorAll('#levels input').forEach((i) => { i.checked = Number(i.value) === level; });
+  for (const k of ['method', 'controls', 'sources']) $(k).replaceChildren(...TEXT[lang][k].map((x) => el('li', {}, ...(Array.isArray(x) ? [el('a', { href: x[1], target: '_blank', rel: 'noreferrer' }, x[0])] : [x]))));
+  document.querySelectorAll('.zoom').forEach((z) => {
+    const v = { photo: photoView, wall: wallView }[z.dataset.view];
+    z.replaceChildren(...[['−', 'zoomOut', () => v.zoomBy(1 / 1.4)], ['+', 'zoomIn', () => v.zoomBy(1.4)], [t('whole'), 'zoomAll', () => v.fit()]].map(([text, name, onclick]) => el('button', { type: 'button', title: t(name), ariaLabel: t(name), onclick }, text)));
+  });
+  $('wallPane').hidden = mode() !== 'W';
+  $('stage').classList.toggle('two', mode() === 'W');
+  $('photoName').textContent = mode() === 'W' ? t('stainNr', { n: nr }) : t(mode() === 'P' ? 'photoP' : 'photo');
+  $('photoView').ariaLabel = $('photoName').textContent;
+  $('wallView').ariaLabel = t('wall');
+  $('code').value = ex.code;
+  renderTask();
+  renderResults();
+  photoView.paint(); wallView.paint();
+}
+
+document.querySelectorAll('#modes button').forEach((b) => { b.onclick = () => { if (b.dataset.mode !== mode()) open(Exercise.newCode(b.dataset.mode, level)); }; });
+document.querySelectorAll('#levels input').forEach((i) => { i.onchange = () => { level = Number(i.value); remember('level', level); fresh(); }; });
+$('codeForm').onsubmit = (e) => {
+  e.preventDefault();
+  const c = Exercise.parse($('code').value);
+  if (c) { level = c.level; open(c.code); } else { message = ['badCode']; $('status').textContent = t('badCode'); }
+};
+$('next').onclick = fresh;
+open(Exercise.newCode('V', level));
+start();
+$('clear').onclick = () => { remember('results', {}); render(); };
+</script>
+</body>
+</html>
