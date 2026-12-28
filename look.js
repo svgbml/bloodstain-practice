@@ -1,5 +1,5 @@
 // node look.js    (needs Playwright, which is not part of the tool)
-// Does both exercises in a real browser, with mouse and keyboard, and saves pictures in shots/.
+// Does all three exercises in a real browser, with mouse and keyboard, and saves pictures in shots/.
 // Fails on an error in the program, a refused connection, a wrong score or a page that is wider than the screen.
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
@@ -66,8 +66,40 @@ const views = [['nl-NL', 'light', 1280, 800], ['en-GB', 'dark', 1600, 900], ['nl
     await answer((await page.evaluate(() => { const r = Exercise.heights(used(), point); return r.reduce((s, q) => s + q.z, 0) / r.length; })).toFixed(1));
     check(await page.evaluate(() => done?.pointRight && done.wallRight && done.summed && !done.other.length), 'wall: a good answer was marked wrong');
     await shot('wall-done');
+
+    // Patterns: one of each kind, answered with the mouse, and one wrong answer with the keyboard.
+    const pick = async (group, id) => { await page.click(`#task input[name=${group}][value=${id}]`); };
+    for (const kind of ['contact', 'swipe', 'unclear', 'wipe', 'castoff', 'void', 'impact']) {
+      const code = await page.evaluate((k) => { for (let i = 0; i < 900; i++) { const c = `P2-${String(i).padStart(4, '0')}`, x = Exercise.build(c).pattern, n = x.unclear ? 'unclear' : x.kind === 'impact' && x.object ? 'void' : x.kind; if (n === k) return c; } }, kind);
+      await load(code);
+      if (kind === 'contact') { await page.click('#checkP'); check(await page.evaluate(() => !done && message?.[0] === 'needKind'), 'patterns: checked without an answer'); }
+      const real = await page.evaluate(() => { const { kind: k, dir, object, place } = ex.pattern; return { kind: k, dir, object, place }; });
+      await pick('step1P', real.kind);
+      await pick('step2P', real.dir === null ? 'none' : 'arrow');
+      await pick('step3P', real.object ?? 'none');
+      if (real.dir !== null) {
+        const w = await page.evaluate(() => ex.pattern.w), h = w * 0.75, tail = { x: w * 0.12, y: h * 0.9 }, a = (real.dir * Math.PI) / 180;
+        await drag(tail, { x: w * 0.5, y: h * 0.58 }); // to the middle, where there is room to turn
+        await drag({ x: w * 0.72, y: h * 0.58 }, { x: w * (0.5 + 0.2 * Math.cos(a)), y: h * 0.58 + w * 0.2 * Math.sin(a) });
+      }
+      if (real.object) { // move the outline onto the print or void, then turn it
+        await drag({ x: await page.evaluate(() => ex.pattern.w / 2), y: await page.evaluate(() => ex.pattern.h * 0.57) }, real.place);
+      }
+      await shot(`pattern-${kind}`);
+      await page.click('#checkP');
+      check(await page.evaluate(() => done?.right), `patterns: a good answer to ${kind} was marked wrong`);
+      await shot(`pattern-${kind}-done`);
+    }
+    await load('P1-0014');
+    await pick('step1P', 'wipe'); await pick('step2P', 'arrow'); await pick('step3P', await page.evaluate(() => ex.pattern.options[0]));
+    await page.focus('#photoView');
+    for (const k of ['ArrowRight', 'r', 'Shift+R', 'd', '+']) await page.keyboard.press(k);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.click('#checkP');
+    check(await page.evaluate(() => done && !done.kindRight && !done.objectRight), 'patterns: a wrong answer was not marked wrong');
+    await shot('pattern-wrong');
     await page.click('#help');
-    check(await page.locator('#results tr').count() >= 6, 'results are missing');
+    check(await page.locator('#results tr').count() >= 12, 'results are missing');
     await shot('help');
     await context.close();
   }));

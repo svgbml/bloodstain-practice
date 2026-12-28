@@ -6,7 +6,7 @@ let showTrue = true;
 const { TOOL: BLUE, TRUE: GREEN } = Draw;
 
 const mode = () => ex.mode;
-const spot = () => (mode() === 'V' ? ex : ex.wall.stains[nr - 1]); // the stain in the photo, with its photo
+const spot = () => (mode() === 'W' ? ex.wall.stains[nr - 1] : ex); // the stain in the photo, with its photo
 const mine = () => measured[nr];
 const mm = (n) => `${n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mm`;
 const deg = (n, d = 1) => `${n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })}°`;
@@ -28,6 +28,7 @@ function change(values) {
 const photoView = new View($('photoView'), {
   grab(p, reach) {
     if (done) return null;
+    if (mode() === 'P') return PatternView.grab(p, reach);
     const e = mine(), h = ends(e);
     const near = Object.entries(h).map(([k, q]) => [Math.hypot(q.x - p.x, q.y - p.y), k]).sort((a, b) => a[0] - b[0])[0];
     if (near[0] <= reach) {
@@ -47,6 +48,7 @@ const photoView = new View($('photoView'), {
     return (now) => change({ x: now.x + off[0], y: now.y + off[1] });
   },
   key(e) {
+    if (mode() === 'P') return !done && PatternView.key(e);
     const m = mine(), step = spot().photo.w * 0.002, arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (done || !(arrow || /^[rf]$/i.test(e.key))) return false;
     if (arrow && !e.shiftKey) change({ x: m.x + arrow[0] * step, y: m.y + arrow[1] * step });
@@ -56,6 +58,7 @@ const photoView = new View($('photoView'), {
     return true;
   },
   draw(c, at, zoom) {
+    if (mode() === 'P') return PatternView.draw(c, at, zoom);
     const e = mine(), s = spot();
     if (done && showTrue) {
       const real = { x: s.photo.x, y: s.photo.y, width: s.stain.width, length: s.stain.length, dir: s.stain.dir };
@@ -122,6 +125,7 @@ const label = (s) => [s.x, s.y + (s.y > 88 ? -6.5 : 6.5)];
 function open(code) {
   ex = Exercise.build(code);
   measured = {}; point = null; done = null; typed = ''; message = null; showTrue = true;
+  if (mode() === 'P') { PatternView.open(); photoView.show(ex.pattern, Draw.pattern(ex.pattern)); return render(); }
   if (mode() === 'W') wallView.show(ex.wall);
   choose(1);
 }
@@ -140,7 +144,12 @@ function check(e) {
   e.preventDefault();
   if (done) return;
   const n = Kit.number(typed), say = (...m) => { message = m; $('status').textContent = t(...m); };
-  if (mode() === 'V') {
+  if (mode() === 'P') {
+    const missing = PatternView.missing();
+    if (missing) return say(missing);
+    done = Exercise.scorePattern(ex.pattern, PatternView.answer());
+    keep('P', { k: PatternView.name(), ok: done.right });
+  } else if (mode() === 'V') {
     if (!mine().touched) return say('needEllipse');
     if (n === null || n < 0 || n > 90) return say('needAngle');
     done = Exercise.scoreStain(ex.stain, mine(), n);
@@ -221,7 +230,7 @@ function sheetWall() {
 // Rebuilds the sheet, and keeps the keyboard where it was.
 function renderTask() {
   const list = () => [...$('task').querySelectorAll('button, input, summary')], held = list().indexOf(document.activeElement);
-  $('task').replaceChildren(...(mode() === 'V' ? sheetStain() : sheetWall()));
+  $('task').replaceChildren(...{ V: sheetStain, W: sheetWall, P: PatternView.sheet }[mode()]());
   if (held >= 0) { const e = list()[held]; e?.focus({ preventScroll: true }); if (e?.type === 'text') e.setSelectionRange(e.value.length, e.value.length); }
   $('status').textContent = message ? t(...message) : '';
 }
@@ -233,6 +242,10 @@ function renderResults() {
     if (low.length && high.length) rows.push(['r_low', deg(avg(low.map((r) => Math.abs(r.e))))], ['r_high', deg(avg(high.map((r) => Math.abs(r.e))))]);
   }
   if (all.W) rows.push(['modeW', t('ofTotal', { n: all.W.filter((r) => r.ok).length, total: all.W.length })], ['r_point', cm(avg(all.W.map((r) => r.d)))], ['r_wall', cm(avg(all.W.map((r) => Math.abs(r.e))))]);
+  if (all.P) {
+    rows.push(['modeP', t('ofTotal', { n: all.P.filter((r) => r.ok).length, total: all.P.length })]);
+    for (const k of [...Pattern.KINDS, 'void']) { const l = all.P.filter((r) => r.k === k); if (l.length) rows.push([`k_${k}`, t('ofTotal', { n: l.filter((r) => r.ok).length, total: l.length })]); }
+  }
   $('results').replaceChildren(...(rows.length ? rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, t(k)), el('td', {}, v))) : [el('tr', {}, el('td', {}, t('noResults')))]));
   $('clear').hidden = !rows.length;
 }
@@ -246,7 +259,7 @@ function render() {
   });
   $('wallPane').hidden = mode() !== 'W';
   $('stage').classList.toggle('two', mode() === 'W');
-  $('photoName').textContent = mode() === 'W' ? t('stainNr', { n: nr }) : t('photo');
+  $('photoName').textContent = mode() === 'W' ? t('stainNr', { n: nr }) : t(mode() === 'P' ? 'photoP' : 'photo');
   $('photoView').ariaLabel = $('photoName').textContent;
   $('wallView').ariaLabel = t('wall');
   $('code').value = ex.code;
