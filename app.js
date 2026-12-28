@@ -248,6 +248,7 @@ function renderResults() {
   }
   $('results').replaceChildren(...(rows.length ? rows.map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, t(k)), el('td', {}, v))) : [el('tr', {}, el('td', {}, t('noResults')))]));
   $('clear').hidden = !rows.length;
+  showProgress($('results'), ['V', 'W', 'P'].filter((k) => all[k]).map((k) => [...bothNames('mode' + k), all[k].filter((r) => r.ok).length, all[k].length]));
 }
 function render() {
   document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-current', b.dataset.mode === mode()));
